@@ -121,7 +121,9 @@ char	*cmdsub_fast(t_shell *state, const char *cmd)
 	save_exe = state->last_cmd_st_exe;
 	save_st = state->last_cmd_st;
 	state->csf_depth++;
+	state->csf_inproc++;
 	rc = exec_string(state, (char *)cmd);
+	state->csf_inproc--;
 	state->csf_depth--;
 	state->last_cmd_st_exe = save_exe;
 	state->last_cmd_st = save_st;

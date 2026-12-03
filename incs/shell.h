@@ -429,6 +429,11 @@ typedef struct s_shell
 	bool				cmdsub_in_place; /* this process IS a disposable $( )
 										body whose single external command
 										may execve without forking again */
+	int					csf_inproc; /* > 0 only while the FORKLESS $( ) path
+										runs a builtin in the parent
+										(cmdsub_fast.c).  csf_depth is also
+										raised in forked children, where a
+										builtin may change state freely */
 	int					csf_depth; /* > 0 while a $( ) body runs in this
 										process (cmdsub_fast): a builtin
 										there must leave shell state as a
