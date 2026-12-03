@@ -87,6 +87,9 @@ jobs:
           # both explicitly, BEFORE hashing, so the published .sha256 is the
           # hash of the signed file the installer verifies.
           codesign --force --sign - "$name"
+          # Signing rewrites bytes; put the signed file back so the golden
+          # suite below (which cmp's the two) tests exactly what ships.
+          cp "$name" build/bin/hellish
           # Two spaces, "HASH  NAME": the format install.sh and the updater
           # parse, identical to the Linux .sha256 files.
           shasum -a 256 "$name" > "$name.sha256"
