@@ -41,21 +41,6 @@ int	builtin_unset(t_shell *state, t_vec argv)
 	return (unset_operands(state, argv, i, fmode));
 }
 
-/* pwd: print the shell's cached current working directory. We use the cached
-   value rather than calling getcwd() every time — that avoids a syscall and
-   means `pwd` still works when the directory has been deleted (the kernel
-   would return ENOENT from getcwd). The cache is kept up to date by cd and
-   pushd/popd. */
-int	builtin_pwd(t_shell *state, t_vec argv)
-{
-	(void)argv;
-	if (state->cwd.ctx == NULL)
-		ft_eprintf(PWD_ERR_CUR_DIR);
-	else
-		ft_printf("%s\n", (char *)state->cwd.ctx);
-	return (0);
-}
-
 /* Resolve a single operand to a heap path to hand chdir. A plain name is
    first looked up through CDPATH (which, on a hit via a non-empty component,
    sets o->echo so the destination is printed bash-style); otherwise it is
