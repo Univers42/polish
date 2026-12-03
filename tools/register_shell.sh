@@ -64,8 +64,20 @@ set -eu
 
 PROG="$(basename "$0")"
 
+# Where a system-wide install lands. /usr/bin everywhere except macOS, where
+# /usr/bin sits on the sealed, read-only system volume: not even root can
+# write there ("Operation not permitted"), and /usr/local/bin is the place
+# Apple leaves for exactly this. The old default made `make my_shell` pass
+# its preflight on a Mac and then fail at the copy.
+default_dest() {
+	case "$(uname -s 2>/dev/null)" in
+	Darwin) printf '%s\n' /usr/local/bin/polish ;;
+	*)      printf '%s\n' /usr/bin/polish ;;
+	esac
+}
+
 BIN_SRC=""
-DEST="${DEST:-/usr/bin/polish}"
+DEST="${DEST:-$(default_dest)}"
 TARGET_USER=""
 ACTION="register"
 DRY_RUN=0
@@ -167,14 +179,22 @@ preflight() {
 	if ! id -- "$TARGET_USER" >/dev/null 2>&1; then
 		red "$PROG: no such user '$TARGET_USER'"
 		rc=1
-	elif ! getent passwd -- "$TARGET_USER" >/dev/null 2>&1 \
-		&& ! grep -q "^$TARGET_USER:" /etc/passwd 2>/dev/null; then
-		# chsh edits /etc/passwd. An LDAP/SSSD-only account has no local
-		# entry and chsh cannot rewrite it -- better said now than after
-		# the binary is in /usr/bin.
-		warn "'$TARGET_USER' has no local /etc/passwd entry"
+	elif [ -z "$(passwd_line_of "$TARGET_USER")" ]; then
+		# chsh edits the local account database. An LDAP/SSSD-only account
+		# has no local entry and chsh cannot rewrite it -- better said now
+		# than after the binary is installed.
+		warn "'$TARGET_USER' has no local account entry"
 		warn "chsh may refuse it (LDAP/SSSD accounts are managed elsewhere)"
 	fi
+
+	case "$(uname -s 2>/dev/null):$DEST" in
+	Darwin:/usr/bin/*|Darwin:/bin/*|Darwin:/sbin/*|Darwin:/usr/sbin/*|Darwin:/System/*)
+		red "$PROG: $DEST is on macOS's read-only system volume"
+		red "  not even root can write there. Use the default instead:"
+		red "      --dest $(default_dest)"
+		rc=1
+		;;
+	esac
 
 	# $HOME is what tools/seed_hellishrc.sh needs; it exits 2 without one and
 	# would fail the target after the install.
@@ -232,7 +252,7 @@ seed_etc_shells() {
 	# chsh -- and everything else that consults this file to decide whether
 	# an account may log in -- that every locked system account is a real
 	# one. Take the real shells only.
-	{ getent passwd 2>/dev/null || cat /etc/passwd 2>/dev/null; } \
+	passwd_lines \
 		| awk -F: '$7 ~ /^\// { print $7 }' \
 		| grep -vE '/(nologin|false|true|sync)$' > "$_tmp" || true
 	echo /bin/sh >> "$_tmp"
@@ -277,17 +297,45 @@ ensure_in_etc_shells() {
 # this returned empty -- which the verification below would have reported as
 # "chsh reported success but the shell is still ''" on a install that had in
 # fact worked. Pick the source first, parse second.
-current_shell_of() {
+#
+# macOS has no getent, and its /etc/passwd lists system accounts only: people
+# live in Directory Services. Without the dscl branch every Mac user looked
+# like an account with no local entry and an empty shell, so a chsh that had
+# worked was reported as "the shell is still ''". dscl is asked before
+# /etc/passwd because on a Mac that file exists and simply does not have you.
+passwd_line_of() {
 	_u="$1"
 	_line=""
 	if command -v getent >/dev/null 2>&1; then
 		_line="$(getent passwd -- "$_u" 2>/dev/null || true)"
 	fi
+	if [ -z "$_line" ] && command -v dscl >/dev/null 2>&1; then
+		_sh="$(dscl . -read "/Users/$_u" UserShell 2>/dev/null \
+			| awk '{ print $2 }' || true)"
+		[ -z "$_sh" ] || _line="$_u:x:::::$_sh"
+	fi
 	if [ -z "$_line" ] && [ -r /etc/passwd ]; then
 		_line="$(awk -F: -v u="$_u" '$1 == u { print; exit }' /etc/passwd \
 			2>/dev/null || true)"
 	fi
-	printf '%s' "$_line" | awk -F: '{ print $7 }'
+	printf '%s' "$_line"
+}
+
+current_shell_of() {
+	passwd_line_of "$1" | awk -F: '{ print $7 }'
+}
+
+# Every local account, one passwd-format line each (name and shell are the
+# only fields the callers read; on macOS the others are left empty).
+passwd_lines() {
+	if command -v getent >/dev/null 2>&1; then
+		getent passwd 2>/dev/null
+	elif command -v dscl >/dev/null 2>&1; then
+		dscl . -list /Users UserShell 2>/dev/null \
+			| awk '{ print $1 ":x:::::" $2 }'
+	else
+		cat /etc/passwd 2>/dev/null
+	fi
 }
 
 # same_file A B -> 0 when both exist and resolve to one file. readlink -f
@@ -354,6 +402,8 @@ register() {
 	smoke_test "$BIN_SRC"
 
 	inf "installing $BIN_SRC -> $DEST"
+	# A fresh macOS has no /usr/local/bin until something creates it.
+	[ -d "$(dirname "$DEST")" ] || as_root mkdir -p "$(dirname "$DEST")"
 	as_root install -m 755 "$BIN_SRC" "$DEST"
 	grn "installed $DEST"
 
@@ -454,8 +504,10 @@ doctor() {
 			# shell, a stale stub. `update` replaces the binary that is
 			# RUNNING (/proc/self/exe), which in that arrangement is the real
 			# one beside it, so the two can drift apart silently.
-			if ! head -c 4 "$DEST" 2>/dev/null | grep -q 'ELF'; then
-				warn "  it is not an ELF binary:  $(head -1 "$DEST" 2>/dev/null)"
+			# "#!" rather than an ELF check: a Mach-O binary is as real as an
+			# ELF one, and what this is looking for is a script.
+			if head -c 2 "$DEST" 2>/dev/null | grep -q '#!'; then
+				warn "  it is a script, not a binary:  $(head -1 "$DEST" 2>/dev/null)"
 				[ -e "$DEST.real" ] && warn "  ...and $DEST.real exists" \
 					&& warn "  so \`update\` will replace $DEST.real, not $DEST"
 			fi
@@ -591,7 +643,7 @@ uninstall() {
 	# /etc/passwd). LDAP/SSSD directories that disable enumeration hide
 	# their users, so one of them can still be using the shell -- check
 	# with your directory's tools before uninstalling on such a host.
-	_held="$( { getent passwd 2>/dev/null || cat /etc/passwd 2>/dev/null; } \
+	_held="$( passwd_lines \
 		| while IFS=: read -r _u _x _i _g _c _h _s; do
 			[ "$DRY_RUN" = "1" ] && [ "$_u" = "$TARGET_USER" ] && continue
 			if is_candidate "$_s"; then printf ' %s' "$_u"; fi
