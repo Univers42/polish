@@ -29,7 +29,13 @@ class Tty:
 
     def __init__(self, shell, rc="PS1='P$ '\n", env=None, path=None,
                  cols=100, rows=30, args=("-i",)):
-        self.home = tempfile.mkdtemp(prefix="ptyexpect-")
+        # Resolved, so HOME and the directory the shell starts in are one
+        # spelling. The temp directory is reached through a symbolic link
+        # on macOS (/var -> /private/var): with HOME unresolved, a shell
+        # started here without $PWD asks the kernel, gets /private/var/...,
+        # and correctly refuses to abbreviate it to ~ -- bash prints the
+        # same -- so every test expecting "~" failed there.
+        self.home = os.path.realpath(tempfile.mkdtemp(prefix="ptyexpect-"))
         with open(os.path.join(self.home, ".hellishrc"), "w") as f:
             f.write(rc)
         base = {"HOME": self.home,
