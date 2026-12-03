@@ -169,36 +169,42 @@ jobs:
   # honest equivalent is GitHub's own macOS runners, and both architectures
   # are here because arm64 and x86_64 macOS differ in more than speed.
   #
-  # INFORMATIONAL for now (continue-on-error). The shell is written to POSIX
-  # but has never been built on Darwin, and two things are already known to
-  # need work: Apple ships libedit as libreadline (so Homebrew's real one is
-  # required, which the Makefile now looks up), and /proc/self/exe -- how the
-  # shell re-execs itself for process substitution -- does not exist there.
-  # The job is here to make that visible with a log instead of a guess. Flip
-  # continue-on-error off once it is green; do not flip it off before.
+  # INFORMATIONAL for now (continue-on-error), on purpose: this matrix has
+  # not had a green run yet. On an Apple Silicon Mac running macOS 27 the
+  # build is clean and the golden suite is 5420/5420 against a bash 5.3.9
+  # built on the same machine; the hosted images below are where the other
+  # releases and Intel get proved. Flip continue-on-error off once a full
+  # run is green on every row; do not flip it off before.
+  #
+  # What is NOT here: macOS 13 and 14. GitHub retired those images; 15 is
+  # the oldest it hosts. The floor the project claims (13.0) is enforced at
+  # compile time instead -- MACOSX_DEPLOYMENT_TARGET in the Makefile plus
+  # -Werror=unguarded-availability-new -- which proves nothing newer than
+  # 13 is called, and proves nothing about running there.
   macos:
-    name: macOS ${{ matrix.arch }} (informational)
+    name: macOS ${{ matrix.os }} ${{ matrix.arch }} (informational)
     # NOT on pull requests, and this is operational rather than aesthetic.
-    # Apple runners are scarce: the first run of this workflow had `macos-13`
-    # sit QUEUED indefinitely, which kept the whole run open, consumed the
-    # account's concurrency, and starved later pushes of runs entirely -- a
-    # matrix that stops other CI from running is worse than no matrix. On
-    # push/schedule/dispatch a long queue costs nothing; on a PR it blocks
-    # the thing you are waiting for.
+    # Apple runners are scarce: the first run of this workflow had a macOS
+    # job sit QUEUED indefinitely, which kept the whole run open, consumed
+    # the account's concurrency, and starved later pushes of runs entirely
+    # -- a matrix that stops other CI from running is worse than no matrix.
+    # On push/schedule/dispatch a long queue costs nothing; on a PR it
+    # blocks the thing you are waiting for.
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.runner }}
     continue-on-error: true
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Apple Silicon only. macos-13 (the last Intel image) is being
-          # retired and its queue never drains -- the job sat QUEUED for the
-          # whole run, which is worse than not running it: a queued job
-          # keeps its run open and holds concurrency. If Intel coverage is
-          # wanted back it needs a runner that actually exists.
-          - { runner: macos-15, arch: "arm64" }
+          - { runner: macos-15, os: "15", arch: "arm64" }
+          - { runner: macos-26, os: "26", arch: "arm64" }
+          - { runner: macos-15-intel, os: "15", arch: "x86_64" }
+          - { runner: macos-26-intel, os: "26", arch: "x86_64" }
+    env:
+      HELLISH_NO_BANNER: 1
+      HELLISH_NO_UPDATE_CHECK: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -207,18 +213,37 @@ jobs:
         run: |
           brew install readline || true
           echo "readline prefix: $(brew --prefix readline)"
-      - name: Build
+      - name: Build (release, system allocator)
         run: |
           cc --version | head -1
-          make all OPT=1 SAFE=1 2>&1 | tail -60
+          sw_vers | tr '\n' ' '; uname -m
+          make all OPT=1 SAFE=1 2>&1 | tail -40
           test -x build/bin/hellish
+          otool -l build/bin/hellish | grep -A3 LC_BUILD_VERSION | grep minos
       - name: Portability smoke
         run: bash docker/smoke.sh ./build/bin/hellish
+      - uses: ./.github/actions/oracle
+      # The golden suite, against a bash 5.3.9 built on this very image.
+      # The tester runs under the stock /bin/bash 3.2 and BSD userland.
+      - name: Golden suite vs pinned bash 5.3.9
+        run: |
+          cd tests
+          ./tester > golden.log 2>&1 || {
+            sed 's/\x1b\[[0-9;]*[A-Za-z]//g' golden.log \
+              | grep -a -A12 'FAILED$' | head -200
+            tail -3 golden.log
+            exit 1
+          }
+          tail -2 golden.log
+      - name: Static gates that need no Linux
+        run: |
+          python3 tests/linux_only_apis_test.py x
+          python3 tests/kb_notes_test.py x
+          python3 tests/sanitizer_flags_test.py x
+          python3 tests/autoload_native_test.py build/bin/hellish
       - name: Report what is still missing
         if: failure()
-        run: |
-          echo "::warning::macOS build or smoke failed -- see the log above."
-          echo "Known gaps: Homebrew readline linkage, /proc/self/exe."
+        run: echo "::warning::macOS ${{ matrix.os }} ${{ matrix.arch }} failed -- see the log above."
 
   # ── WSL ──────────────────────────────────────────────────────────────────
   # WSL is not "Linux in Docker": the difference that matters is the Windows

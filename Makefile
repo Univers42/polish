@@ -126,6 +126,22 @@ ifneq ($(BREW_PREFIX_RL),)
 INCLUDES += -I$(BREW_PREFIX_RL)/include
 endif
 CFLAGS_BASE := -Wall -Wextra -Werror -D_DARWIN_C_SOURCE -DVERBOSE
+# The oldest macOS a build must run on (issue #347). Without a deployment
+# target the compiler assumes the build machine's own release, so a binary
+# built on macOS 27 may call something that does not exist on 13 and only
+# fail there, at launch. Exported rather than passed as a flag so the libft
+# sub-make and every link step see the same value; MACOS_MIN=14.0 on the
+# command line raises it. With the target set, clang can tell which calls
+# are newer than the floor, and that diagnostic is made an error.
+# Caveat: this proves at COMPILE time that nothing newer than the floor is
+# called unguarded. It does not run the shell on that release, and it says
+# nothing about libraries linked from outside the tree (Homebrew's readline
+# is built for the machine it was installed on).
+MACOS_MIN ?= 13.0
+export MACOSX_DEPLOYMENT_TARGET := $(MACOS_MIN)
+ifeq ($(CC_IS_CLANG),1)
+CFLAGS_BASE += -Werror=unguarded-availability-new
+endif
 else
 CFLAGS_BASE := -Wall -Wextra -Werror -D_XOPEN_SOURCE=700 -DVERBOSE
 endif
