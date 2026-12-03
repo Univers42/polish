@@ -47,6 +47,13 @@ GATED = {
     "/proc/self/exe": ("src/platform/posix/self_exe.c", "self_exe_path()"),
 }
 
+# Linux-only paths that were removed for good, and what replaced them. Unlike
+# GATED these have no owner file: any reappearance is a regression, usually a
+# copy-paste from an old branch.
+RETIRED = {
+    "/proc/loadavg": "pal_load_1min() (src/platform/posix/pal_load.c)",
+}
+
 # System headers that cannot be included ANYWHERE in this tree, and why.
 # These are not style rules -- each one is a compile error we have already
 # paid for, on a platform most of us cannot build locally.
@@ -153,6 +160,13 @@ def main():
         check("%s still lives in %s" % (needle, owner),
               bool(code_hits(owner, needle)),
               "the owner no longer mentions it -- is the GATED table stale?")
+    for needle, instead in RETIRED.items():
+        stray = []
+        for f in files:
+            stray += code_hits(f, needle)
+        check("%s is gone from the tree" % needle, not stray,
+              "\n        use %s:\n        " % instead
+              + "\n        ".join(stray[:10]))
     test_forbidden_includes(files)
     print("\n%d checks failed" % len(FAILS))
     sys.exit(1 if FAILS else 0)
