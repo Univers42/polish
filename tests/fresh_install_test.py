@@ -55,8 +55,10 @@ FAILS = []
 
 PLUGINS = [
     ("bash-preexec.sh", "https://raw.githubusercontent.com/rcaloras/"
-     "bash-preexec/master/bash-preexec.sh"),
-    ("z.sh", "https://raw.githubusercontent.com/rupa/z/master/z.sh"),
+     "bash-preexec/5ae4758c36e8391fb3932e6ae68c283489fc813d/"
+     "bash-preexec.sh"),
+    ("z.sh", "https://raw.githubusercontent.com/rupa/z/"
+     "d37a763a6a30e1b32766fecc3b8ffd6127f8a0fd/z.sh"),
 ]
 
 RC = """# the hellishrc_plugins loader shape, reduced to what issue #88 needs

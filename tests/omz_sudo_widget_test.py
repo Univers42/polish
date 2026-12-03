@@ -43,7 +43,7 @@ from ptyexpect import Tty  # noqa: E402
 ROOT = os.path.dirname(HERE)
 SHELL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1
                         else os.path.join(ROOT, "build", "bin", "hellish"))
-URL = ("https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/"
+URL = ("https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/53f0790157d1550feccb60febe140565c8c9f25c/"
        "plugins/sudo/sudo.plugin.zsh")
 CACHE = os.environ.get(
     "PLUGIN_CACHE",
