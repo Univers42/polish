@@ -22,15 +22,18 @@
 #include "sys.h"
 #include <pwd.h>
 
-/* Seed state->cwd from getcwd().  If the syscall fails (deleted dir,
+/* Seed state->cwd: the inherited logical $PWD when it names this directory
+   (cwd_logical.c), else getcwd().  If the syscall fails (deleted dir,
    permissions) we emit a warning and leave cwd empty rather than crash.
-   The vec_push_str copies the string, so the getcwd buffer is freed. */
+   The vec_push_str copies the string, so the buffer is freed. */
 void	init_cwd(t_shell *state)
 {
 	char	*cwd;
 
 	vec_init(&state->cwd);
-	cwd = x_getcwd();
+	cwd = inherited_logical_cwd();
+	if (!cwd)
+		cwd = x_getcwd();
 	if (cwd)
 		vec_push_str(&state->cwd, cwd);
 	else

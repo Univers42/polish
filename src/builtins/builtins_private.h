@@ -327,7 +327,6 @@ int		cd_parse_opts(t_shell *state, t_vec argv, t_cdopt *o, size_t *first);
 int		cd_collect_ops(t_vec argv, size_t first, char **op0, char **op1);
 int		cd_target_home(t_shell *state, char **out);
 int		cd_target_dash(t_shell *state, char **out, t_cdopt *o);
-char	*cd_canonicalize(const char *path);
 char	*cd_logical_path(t_shell *state, const char *target);
 int		cd_apply(t_shell *state, t_cdopt *o, char *target);
 char	*cd_cdpath(t_shell *state, char *op, bool *echo);

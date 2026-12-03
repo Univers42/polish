@@ -119,6 +119,11 @@ long	sub_to_index(t_shell *state, long sub, long count);
 void	parse_and_execute_input(t_shell *state);
 /* getcwd(NULL,0) onto the active fn_* heap; see helpers/x_getcwd.c */
 char	*x_getcwd(void);
+/* textual -L canonicalisation of an absolute path; builtins/cd_helpers3.c */
+char	*cd_canonicalize(const char *path);
+/* $PWD as inherited, when it names the startup directory;
+   environment/cwd_logical.c */
+char	*inherited_logical_cwd(void);
 /* release the pushd/popd dir stack at exit; builtins/builtin_dirstack.c */
 void	free_dirstack(t_shell *state);
 void	free_compspecs(t_shell *state);

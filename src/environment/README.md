@@ -153,7 +153,9 @@ interactive shell, exits with `shell_fatal_status` (127 for the top-level
 pattern is uniform: patch a gap the parent left, never override a value it
 gave us.
 
-- `init_cwd` seeds `state->cwd` via `x_getcwd()` (or warns with
+- `init_cwd` seeds `state->cwd` from the inherited `$PWD` when that names
+  the startup directory (`cwd_logical.c`: logical path kept through a
+  symlink, as bash does), else via `x_getcwd()` (or warns with
   `MSG_GETCWD_SHINIT` and leaves it empty); `set_cwd` is the same plus a
   second push, kept decoupled for subshell init paths.
 - `HOME` is **not** synthesised. Like bash it comes only from the parent, so
