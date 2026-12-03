@@ -157,7 +157,19 @@ report_one() {
 	_b="$1"
 	read -r _rc _secs < "$RUNDIR/$_b.res"
 	if [ "$_rc" = ok ]; then
-		printf '\033[32m  ✓ %s\033[0m (%ss)\n' "$_b" "$_secs"
+		# A test that cannot check something on this platform prints a
+		# line starting "SKIP:" and carries on. Report those next to the
+		# pass, so a file that skipped most of itself does not read as
+		# fully green. Caveat: counts lines, not checks -- a test that
+		# prints one SKIP for many checks under-counts.
+		_sk=$(grep -c '^[[:space:]]*SKIP:' "$RUNDIR/$_b.log" 2>/dev/null)
+		if [ "${_sk:-0}" -gt 0 ]; then
+			printf '\033[32m  ✓ %s\033[0m (%ss) \033[33m[%s SKIP]\033[0m\n' \
+				"$_b" "$_secs" "$_sk"
+			skipped_checks=$((skipped_checks + _sk))
+		else
+			printf '\033[32m  ✓ %s\033[0m (%ss)\n' "$_b" "$_secs"
+		fi
 		pass=$((pass + 1))
 		rm -f "$RUNDIR/$_b.log" "$RUNDIR/$_b.res"
 		return 0
@@ -170,7 +182,7 @@ report_one() {
 	rm -f "$RUNDIR/$_b.log" "$RUNDIR/$_b.res"
 }
 
-pass=0; fail=0; skip=0; failed_files=""
+pass=0; fail=0; skip=0; skipped_checks=0; failed_files=""
 start_all=$(date +%s)
 RUNDIR="$(mktemp -d)"
 export RUNDIR
@@ -211,6 +223,7 @@ fi
 
 printf '\n\033[1m═══ %d ok / %d failed' "$pass" "$fail"
 [ "$skip" -gt 0 ] && printf ' / %d skipped' "$skip"
+[ "$skipped_checks" -gt 0 ] && printf ' / %d checks skipped inside files' "$skipped_checks"
 printf '  (%ss) ═══\033[0m\n' "$(( $(date +%s) - start_all ))"
 if [ "$fail" -ne 0 ]; then
 	printf '\033[31mfailed:%s\033[0m\n' "$failed_files"

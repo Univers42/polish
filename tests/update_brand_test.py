@@ -46,7 +46,10 @@ def check(name, ok, detail=""):
             print("      " + str(detail).replace("\n", "\n      ")[:900])
 
 
-ROOT = tempfile.mkdtemp(prefix="update_brand_")
+# realpath: macOS's temp dir is under /var, a symlink to /private/var. The
+# shell prints the resolved path in its `sudo ln -s` line, so the paths this
+# test builds its expectations from must already be resolved.
+ROOT = os.path.realpath(tempfile.mkdtemp(prefix="update_brand_"))
 HOME = os.path.join(ROOT, "home")
 os.makedirs(HOME)
 

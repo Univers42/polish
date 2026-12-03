@@ -37,6 +37,7 @@ import os
 import pty
 import select
 import struct
+import subprocess
 import sys
 import tempfile
 import termios
@@ -86,6 +87,45 @@ def is_asan(path):
         return False
 
 
+def has_leak_oracle(path):
+    """Does this ASan runtime implement LeakSanitizer at all?
+
+    Apple's clang does not: with detect_leaks=1 its runtime prints "detect_leaks
+    is not supported on this platform" and aborts the process at startup, so
+    every flow below would die on its first keystroke and read as a failure of
+    the shell. Asking once, with the very options the flows use, separates
+    "no oracle here" from a real regression. Caveat: it matches the runtime's
+    English message, so a reworded one reads as "has an oracle" and the flows
+    run and fail loudly instead of skipping.
+    """
+    r = subprocess.run([path, "-c", ":"], capture_output=True, text=True,
+                       env=dict(os.environ,
+                                ASAN_OPTIONS="detect_leaks=1:exitcode=0"),
+                       stdin=subprocess.DEVNULL)
+    return "not supported on this platform" not in r.stderr
+
+
+def lsan_env():
+    """macOS only: mute the leaks every forked child reports from libSystem.
+
+    Two system libraries allocate once and never free: libsystem_notify
+    (Darwin's atfork-child handler, and the first localtime_r) and
+    libsystem_info (the first getpwuid, via the OpenDirectory xpc pipe). With
+    LeakSanitizer on, EVERY fork under this test then reports them -- the
+    control flows included, which is how they were told apart from the
+    readline leak. The suppressions name those two dylibs only; a leak whose
+    stack runs through the shell's own or readline's frames is still reported.
+    Caveat: LSan suppresses a report if ANY frame matches, so a real leak that
+    happened to be allocated beneath those two libraries would be hidden.
+    """
+    if sys.platform != "darwin":
+        return {}
+    fd, path = tempfile.mkstemp(prefix="lsan_supp_", suffix=".txt")
+    with os.fdopen(fd, "w") as f:
+        f.write("leak:libsystem_notify.dylib\nleak:libsystem_info.dylib\n")
+    return {"LSAN_OPTIONS": "suppressions=" + path}
+
+
 class Session:
     def __init__(self, home, extra):
         env = {
@@ -96,6 +136,7 @@ class Session:
             "PS1": "IN#> ", "HISTFILE": os.path.join(home, "hist"),
             "ASAN_OPTIONS": "detect_leaks=1:exitcode=0",
         }
+        env.update(lsan_env())
         env.update(extra)
         self.buf = bytearray()
         self.pid, self.fd = pty.fork()
@@ -179,6 +220,10 @@ def main():
         print("skip: %s is not an ASan build; leaks in readline's libc heap "
               "have no oracle at SAFE=0 (build with `make all`)"
               % os.path.basename(SHELL))
+        sys.exit(0)
+    if not has_leak_oracle(SHELL):
+        print("SKIP: this ASan runtime has no LeakSanitizer (Apple clang); "
+              "use a brew LLVM build or run on Linux")
         sys.exit(0)
     with tempfile.TemporaryDirectory() as base:
         for reader, rx in (("in-process", {}),

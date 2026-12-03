@@ -64,7 +64,8 @@ ORCHESTRATE = r'''#!/bin/bash
 # subshell, the kill/wait under set -e, one quick step and one slow one.
 set -e
 STATE="$1"
-readlink /proc/$$/exe > "$STATE/shell"
+# No /proc off Linux: ps(1) reports the executable path there instead.
+{ readlink /proc/$$/exe 2> /dev/null || ps -o comm= -p $$; } > "$STATE/shell"
 cleanup() {
 	local sig="$1"
 	stop_spinner 2> /dev/null || true
