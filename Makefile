@@ -704,7 +704,15 @@ flags:  ## Show the compiler/linker flags for this MODE
 	@printf 'OBJ_DIR=%s\n' '$(OBJ_DIR)'
 
 ##@ Install
-my_shell:  ## sudo-install to /usr/bin and register as a login shell (VERSION=2.7.2 for a release)
+# /usr/bin is on macOS's sealed system volume (not writable even by root), so
+# a system-wide install goes to /usr/local/bin there.
+ifeq ($(UNAME_S),Darwin)
+SYSTEM_DEST := /usr/local/bin/polish
+else
+SYSTEM_DEST := /usr/bin/polish
+endif
+
+my_shell:  ## sudo-install system-wide and register as a login shell (VERSION=2.7.2 for a release)
 	@if [ -n "$(VERSION)" ] && [ "$(STATIC)" = "1" ]; then \
 		echo "make: VERSION= and STATIC=1 are mutually exclusive --"; \
 		echo "  VERSION fetches a published binary, STATIC builds one here."; \
@@ -722,10 +730,10 @@ my_shell:  ## sudo-install to /usr/bin and register as a login shell (VERSION=2.
 	fi
 	@echo "Seeding your config..."
 	@./tools/seed_hellishrc.sh --bin $(MY_SHELL_BIN)
-	@./tools/register_shell.sh --bin $(MY_SHELL_BIN) --dest /usr/bin/polish
+	@./tools/register_shell.sh --bin $(MY_SHELL_BIN) --dest $(SYSTEM_DEST)
 	@echo "Done. Log out and log back in to use polish as your default shell."
 	@echo 'if impatient, replace the shell in THIS terminal, no relog needed:'
-	@echo "    exec $$(./tools/register_shell.sh --print-dest --dest /usr/bin/polish) --login"
+	@echo "    exec $$(./tools/register_shell.sh --print-dest --dest $(SYSTEM_DEST)) --login"
 	@if [ -n "$(VERSION)" ]; then \
 		printf '\n  \033[1;33m!\033[0m installed the PUBLISHED v%s, not this working tree.\n' \
 			"$(VERSION)"; \
@@ -741,14 +749,14 @@ my_shell:  ## sudo-install to /usr/bin and register as a login shell (VERSION=2.
 # aborts without deleting anything: the reverse order can leave an account
 # whose login shell does not exist, which locks you out of ssh and every tty.
 my-shell-uninstall:  ## Undo make my_shell (keeps your ~/.hellishrc)
-	@./tools/register_shell.sh --uninstall --dest /usr/bin/polish
+	@./tools/register_shell.sh --uninstall --dest $(SYSTEM_DEST)
 
 # ...and take the config too, for a genuinely clean slate. This is the one to
 # pair with VERSION= when reproducing a report: a stale ~/.cache/hellish
 # remembers which release it already told you about, so a reinstall of an old
 # version can start out believing it is current.
 my-shell-purge:  ## Undo make my_shell AND delete ~/.hellishrc + caches
-	@./tools/register_shell.sh --purge --dest /usr/bin/polish
+	@./tools/register_shell.sh --purge --dest $(SYSTEM_DEST)
 
 # The same thing on a machine where you are not root -- a lab box, a shared
 # server, a 42 cluster account. `my_shell` cannot work there: it needs sudo to
