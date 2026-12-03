@@ -83,3 +83,5 @@ rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; readonly PWD; pwd -P 2>/dev/null 
 rm -rf sd; mkdir -p sd/in; cd sd; PWD=/usr; cd in; pwd -P | sed 's|.*/sd|sd|'
 rm -rf sd; mkdir -p sd/in; cd sd; PWD=/usr; pushd in >/dev/null; pwd -P | sed 's|.*/sd|sd|'; pushd . >/dev/null; pwd -P | sed 's|.*/sd|sd|'
 pushd "" 2>/dev/null; echo st=$?; dirs | wc -w | tr -d ' '
+rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; cd LNK; P='[\W]'; echo "${P@P}"; HOME=$PWD; P='[\w][\W]'; echo "${P@P}"; cd in; echo "${P@P}"
+rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; cd LNK/in; HOME=/nonexistent; P='\w'; x="${P@P}"; echo "${x##*/LNK}"; pushd .. >/dev/null; x="${P@P}"; echo "${x##*/}"

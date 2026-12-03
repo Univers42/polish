@@ -63,7 +63,7 @@ int	zsh_cond_comps(t_shell *state, bool tilde)
 	int		count;
 	int		i;
 
-	if (!getcwd(buf, sizeof(buf)))
+	if (!logical_cwd(state, buf, sizeof(buf)))
 		return (0);
 	if (tilde)
 		zsh_path_abbrev(state, buf);

@@ -32,7 +32,7 @@ static void	ps1_cwd(t_shell *state, t_string *out, char kind)
 	char	*last;
 	size_t	hl;
 
-	if (!getcwd(cwd, sizeof(cwd)))
+	if (!logical_cwd(state, cwd, sizeof(cwd)))
 		ft_strlcpy(cwd, "~", sizeof(cwd));
 	home = env_expand(state, "HOME");
 	hl = 0;
