@@ -107,8 +107,16 @@ skip_reason() {
 # git probe, a 400KB flood). A per-file timeout keeps one wedged pty from
 # hanging the whole run -- without it a regression that WEDGES the shell looks
 # like an infrastructure hang instead of the failure it is.
+#   autosuggest_test.py runs ~55 cases twice (in-process and forked reader),
+# each key followed by a 0.25 s quiet wait: 372 s wall but 10 s of CPU
+# (macOS arm64, ASan debug build, quiet machine, 2026-12-03); the shell
+# answers a first key in 12-20 ms, so the time is the test's own waiting.
+# 420 s left no room once the machine was busy (a run alongside other pty
+# suites took ~480 s), hence 600.
+# Caveat: wall time scales with machine load, so 600 is a margin, not a bound.
 timeout_for() {
 	case "$1" in
+		autosuggest_test.py) echo 600 ;;
 		update_test.py|completion_test.py|bg_tty_test.py) echo 900 ;;
 		*) echo 420 ;;
 	esac
