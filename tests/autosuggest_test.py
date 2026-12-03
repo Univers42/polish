@@ -105,6 +105,10 @@ class Session:
         self.stream = pyte.ByteStream(self.screen)
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
+            # A runner started as a background job (`cmd &`, nohup, some
+            # CI wrappers) has SIGINT ignored and exec keeps that, so the
+            # shell under test would never see the ^C of case 8.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
             fcntl.ioctl(0, termios.TIOCSWINSZ,
                         struct.pack("HHHH", ROWS, cols, 0, 0))
             os.chdir(home)
@@ -639,7 +643,15 @@ def case_word(fork, tag):
 
 
 def case_word_ctrl_right(fork, tag):
-    s = shell(fork, ["git commit -m msg"])
+    """Debian's /etc/inputrc binds \\e[5C to forward-word; macOS has no
+    system inputrc, so readline leaves that key unbound and the shell
+    (which only takes over stock bindings) rightly leaves it alone. The
+    case supplies the same inputrc line so it checks the same thing on
+    every platform."""
+    rc = os.path.join(tempfile.mkdtemp(prefix="autosuggest_"), "inputrc")
+    with open(rc, "w") as f:
+        f.write('"\\e[5C": forward-word\n')
+    s = shell(fork, ["git commit -m msg"], env={"INPUTRC": rc})
     s.keys("git")
     s.keys(CTRL_RIGHT)
     s.keys(CTRL_RIGHT)
