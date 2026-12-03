@@ -332,7 +332,8 @@ def main():
     if not shutil.which("git"):
         print("skip: needs git")
         return 0
-    home = tempfile.mkdtemp(prefix="pcbox-")
+    # resolved for the reason given in helpers/ptyexpect.py
+    home = os.path.realpath(tempfile.mkdtemp(prefix="pcbox-"))
     try:
         with open(os.path.join(home, ".hellishrc"), "w") as f:
             f.write(RC)

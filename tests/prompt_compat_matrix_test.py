@@ -72,7 +72,8 @@ def check(name, ok, detail=""):
 
 def run_case(rc):
     """One interactive session in a throwaway HOME that holds `rc`."""
-    home = tempfile.mkdtemp(prefix="promptrc-")
+    # resolved for the reason given in helpers/ptyexpect.py
+    home = os.path.realpath(tempfile.mkdtemp(prefix="promptrc-"))
     with open(os.path.join(home, ".hellishrc"), "w") as f:
         f.write(rc + "\n")
     env = dict(os.environ, HOME=home, TERM="dumb", HELLISH_NO_BANNER="1",
