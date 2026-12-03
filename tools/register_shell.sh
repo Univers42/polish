@@ -686,6 +686,14 @@ uninstall() {
 		grn "/etc/shells no longer lists $_b"
 	done
 
+	# The installer-owned blocks (PATH, Homebrew environment) in the rc: the
+	# rc itself is kept without --purge, but its generated parts go with the
+	# install that wrote them. Failure is not worth stopping over.
+	_seed="$(dirname "$0")/seed_hellishrc.sh"
+	if [ "$DRY_RUN" != "1" ] && [ -n "${HOME:-}" ] && [ -f "$_seed" ]; then
+		sh "$_seed" --strip-path >&2 || true
+	fi
+
 	# --dry-run covers this too: it promises to change nothing, and these are
 	# the one deletion here that no reinstall gives back.
 	if [ "$PURGE" = "1" ] && [ -n "${HOME:-}" ]; then
