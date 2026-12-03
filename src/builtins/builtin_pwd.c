@@ -73,14 +73,31 @@ static char	*pwd_directory(t_shell *state, int flags)
 	return (ft_strdup((char *)state->cwd.ctx));
 }
 
-/* $PWD is only assigned in the shell proper.  `pwd` is on the forkless
-   $( ) allow-list (cmdsub_fast2.c) as a builtin that cannot touch shell
-   state; inside one (csf_depth) the assignment would leak into the parent,
-   where bash's forked child keeps it to itself: `x=$(pwd -P); echo $PWD`
-   still prints the logical path. */
+/* Assign the printed path to $PWD, the way bash --posix does after a -P.
+     Not in the forkless $( ) path: `pwd` is on its allow-list
+   (cmdsub_fast2.c) as a builtin that cannot touch shell state, and there the
+   assignment would leak into the parent, where bash's forked child keeps it
+   to itself (`x=$(pwd -P); echo $PWD` still prints the logical path).  The
+   test is csf_inproc and not csf_depth, which is also raised in a forked
+   $( ) or <( ) child: there the assignment is private and must happen
+   (`x=$(pwd -P; echo $PWD)` prints the physical path twice).
+     A readonly PWD is refused with bash's message and status 1; the path
+   has already been printed, as in bash. */
+static int	pwd_store(t_shell *state, const char *dir)
+{
+	if (state->csf_inproc)
+		return (0);
+	if (is_readonly_var(state, PWD))
+		return (ft_eprintf("%s: %s: readonly variable\n", state->ctx, PWD),
+			1);
+	env_set(&state->env, env_create(ft_strdup(PWD), ft_strdup(dir), true));
+	return (0);
+}
+
 int	builtin_pwd(t_shell *state, t_vec argv)
 {
 	int		flags;
+	int		ret;
 	char	*dir;
 
 	flags = pwd_flags(state, argv);
@@ -90,9 +107,9 @@ int	builtin_pwd(t_shell *state, t_vec argv)
 	if (!dir)
 		return (ft_eprintf(PWD_ERR_CUR_DIR), (flags & PWD_PHYSICAL) != 0);
 	ft_printf("%s\n", dir);
-	if ((flags & PWD_STORE) && !state->csf_depth)
-		env_set(&state->env, env_create(ft_strdup(PWD), ft_strdup(dir),
-				true));
+	ret = 0;
+	if (flags & PWD_STORE)
+		ret = pwd_store(state, dir);
 	xfree(dir);
-	return (0);
+	return (ret);
 }

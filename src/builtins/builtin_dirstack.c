@@ -66,7 +66,9 @@ void	dirstack_print(t_shell *state)
 /* pushd dir: save the current directory onto the stack and cd to `dir`.
    If the stack vec has never been used, initialise it here (lazy-init keeps
    the startup path clean). The old cwd is pushed only after a successful
-   chdir so a failed pushd leaves the stack unchanged. */
+   chdir so a failed pushd leaves the stack unchanged.  An empty operand is
+   bash's "null directory" error: resolved logically it would name the
+   current directory and push a duplicate. */
 int	builtin_pushd(t_shell *state, t_vec argv)
 {
 	char	*old;
@@ -74,6 +76,8 @@ int	builtin_pushd(t_shell *state, t_vec argv)
 	if (argv.len < 2)
 		return (ft_eprintf("%s: pushd: directory argument required\n",
 				state->ctx), 1);
+	if (!((char **)argv.ctx)[1][0])
+		return (ft_eprintf("%s: pushd: null directory\n", state->ctx), 1);
 	if (state->dirstack.elem_size == 0)
 	{
 		vec_init(&state->dirstack);
