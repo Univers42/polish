@@ -45,3 +45,6 @@ tests/glob-zoo/tab	file
 dist/
 site/
 *.env
+
+# worker-agent runs (tools/agents/dispatch.sh) and the knowledge-base cache
+.cache/
