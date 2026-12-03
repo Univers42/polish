@@ -44,7 +44,11 @@ def check(name, ok, detail=""):
 def banner(cols, lang):
     """The banner as text rows, drawn on a `cols`-wide pty in a fresh HOME
     (so the cwd row is a short `~`)."""
-    home = tempfile.mkdtemp(prefix="banner_news_")
+    # realpath: macOS's temp dir is under /var, a symlink to /private/var.
+    # After chdir the shell can only learn the physical path, which would
+    # not match an unresolved $HOME, so the cwd row would stay long, widen
+    # the left column and squeeze the news column the test measures.
+    home = os.path.realpath(tempfile.mkdtemp(prefix="banner_news_"))
     env = {"HOME": home, "PATH": os.environ["PATH"], "TERM": "xterm-256color",
            "LANG": lang, "LC_ALL": lang, "XDG_CACHE_HOME": home,
            "HELLISH_BANNER": "1", "HELLISH_NO_UPDATE_CHECK": "1",

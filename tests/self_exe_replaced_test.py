@@ -68,6 +68,25 @@ def check(name, ok, detail=""):
         FAILS.append(name)
 
 
+# Only Linux can tell a process that its own image was unlinked: it appends
+# " (deleted)" to /proc/self/exe. Darwin's _NSGetExecutablePath keeps
+# answering with the (now new) file's path, so there is no stale session to
+# detect and the checks that expect the warning cannot hold there.
+CAN_SEE_REPLACED_IMAGE = os.path.islink("/proc/self/exe")
+SKIPS = []
+
+
+def check_stale(name, ok, detail=""):
+    """check(), except where the platform cannot report a replaced image:
+    there it prints SKIP and counts it, never a silent pass."""
+    if CAN_SEE_REPLACED_IMAGE:
+        check(name, ok, detail)
+        return
+    print("  SKIP: %s (no /proc/self/exe: the OS never says the image was"
+          " replaced)" % name, flush=True)
+    SKIPS.append(name)
+
+
 class Publisher:
     """A local stand-in for the release endpoints."""
 
@@ -159,6 +178,15 @@ class Session:
             pass
 
 
+def resign(path):
+    """Patching bytes invalidates a macOS arm64 code signature, and the
+    kernel then SIGKILLs the binary at exec -- the pty just reports EIO.
+    Re-sign ad hoc. No-op elsewhere, so Linux runs the exact same bytes."""
+    if sys.platform == "darwin":
+        subprocess.run(["codesign", "--force", "-s", "-", path],
+                       capture_output=True, check=True)
+
+
 def restamp(path, old, new):
     """A binary that genuinely reports `new`, by overwriting the version
     string in place with one of the SAME length -- every offset stays valid."""
@@ -166,6 +194,7 @@ def restamp(path, old, new):
     with open(path, "wb") as f:
         f.write(blob)
     os.chmod(path, 0o755)
+    resign(path)
     return blob
 
 
@@ -223,13 +252,15 @@ def main():
         check("the path hellish resolved has no ' (deleted)' in it",
               "(deleted)" not in out,
               "the annotation reached a real code path:\n" + out[-400:])
-        check("it says the session is stale rather than only the version",
-              "was replaced while it was open" in out, out[-400:])
+        check_stale("it says the session is stale rather than only the version",
+                    "was replaced while it was open" in out, out[-400:])
         check("it names the version now on disk", cur in out, out[-400:])
-        check("it tells the user to restart", "exec " in out, out[-400:])
+        check_stale("it tells the user to restart", "exec " in out,
+                    out[-400:])
         # The offer is what produced the duplicate install in the report.
-        check("it does NOT offer to download anything",
-              "[Update]" not in out and "press u" not in out, out[-400:])
+        check_stale("it does NOT offer to download anything",
+                    "[Update]" not in out and "press u" not in out,
+                    out[-400:])
         s.close()
 
         # The ordering above is the FORGIVING one: that first procsub resolves
@@ -267,7 +298,7 @@ def main():
         pub.stop()
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("\n%d checks failed" % len(FAILS))
+    print("\n%d checks failed, %d skipped" % (len(FAILS), len(SKIPS)))
     sys.exit(1 if FAILS else 0)
 
 

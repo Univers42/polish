@@ -40,6 +40,7 @@ Usage: python3 update_sudo_fail_test.py [/path/to/hellish]
 import hashlib
 import http.server
 import os
+import platform
 import pty
 import select
 import shutil
@@ -54,6 +55,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHELL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1
                         else os.path.join(ROOT, "build", "bin", "hellish"))
 FAILS = []
+# update_asset_name() (src/platform/posix/update_endpoint.c) publishes and
+# fetches Linux x86_64/aarch64 binaries only; anywhere else update_apply
+# stops at step 1 with "no release binary is published for this OS", so
+# neither the refused nor the granted elevation below is reachable. The
+# macOS updater is tracked in #346 and #222. Caveat: this mirrors that
+# function by hand, so widening its platform list needs this line widened.
+UPDATER_REACHES_INSTALL = (platform.system() == "Linux"
+                           and platform.machine() in ("x86_64", "aarch64"))
+SKIPPED = []
+
+
+def skip(name):
+    """Count and print a check that cannot run here -- never a pass."""
+    print("  SKIP: %s (updater has no release binary for %s/%s, #346)"
+          % (name, platform.system(), platform.machine()))
+    SKIPPED.append(name)
+
 
 FAKE_SUDO_FAIL = """#!/bin/sh
 # Stands in for a refused elevation: says what sudo says, exits like sudo.
@@ -69,7 +87,7 @@ FAKE_SUDO_OK = """#!/bin/sh
 # back -- the same power, obtained the only way a test without root can.
 for a; do t="$a"; done
 d=$(dirname "$t")
-m=$(stat -c %a "$d")
+m=$(stat -c %a "$d" 2>/dev/null || stat -f %Lp "$d")
 chmod u+w "$d"
 "$@"; rc=$?
 chmod "$m" "$d"
@@ -237,6 +255,21 @@ def main():
         sys.exit(2)
     pub = Publisher(newer, payload)
 
+    if not UPDATER_REACHES_INSTALL:
+        pub.stop()
+        for name in ("a refused elevation is not reported as a completed"
+                     " update",
+                     "the binary really was left alone",
+                     "the failure is reported",
+                     "sudo's own diagnosis reaches the user",
+                     "no temp file is left in the install directory",
+                     "a granted elevation completes the update",
+                     "no temp file is left in the install directory"
+                     " (granted)"):
+            skip(name)
+        print("\n0 checks failed, %d skipped" % len(SKIPPED))
+        sys.exit(0)
+
     try:
         print("\n  elevation REFUSED (the #76 false success)")
         text, changed, stray = scenario(pub, FAKE_SUDO_FAIL)
@@ -266,7 +299,7 @@ def main():
     finally:
         pub.stop()
 
-    print("\n%d checks failed" % len(FAILS))
+    print("\n%d checks failed, %d skipped" % (len(FAILS), len(SKIPPED)))
     sys.exit(1 if FAILS else 0)
 
 

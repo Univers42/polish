@@ -31,6 +31,7 @@ Usage: python3 update_sudo_test.py [/path/to/hellish]
 import hashlib
 import http.server
 import os
+import platform
 import pty
 import select
 import time
@@ -45,6 +46,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHELL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1
                         else os.path.join(ROOT, "build", "bin", "hellish"))
 FAILS = []
+
+
+# update_asset_name() (src/platform/posix/update_endpoint.c) publishes and
+# fetches Linux x86_64/aarch64 binaries only; anywhere else update_apply
+# stops at step 1 with "no release binary is published for this OS", so the
+# elevated install these checks describe is unreachable. The macOS updater
+# is tracked in #346 and #222. Caveat: this mirrors that function by hand,
+# so widening its platform list needs this line widened too.
+UPDATER_REACHES_INSTALL = (platform.system() == "Linux"
+                           and platform.machine() in ("x86_64", "aarch64"))
+SKIPPED = []
+
+
+def skip(name):
+    """Count and print a check that cannot run here -- never a pass."""
+    print("  SKIP: %s (updater has no release binary for %s/%s, #346)"
+          % (name, platform.system(), platform.machine()))
+    SKIPPED.append(name)
 
 
 def check(name, ok, detail=""):
@@ -220,6 +239,17 @@ def main():
         # from a terminal" and never reaches update_apply, so the bug cannot
         # show. An earlier version of this test did exactly that and passed
         # against the broken build.
+        if not UPDATER_REACHES_INSTALL:
+            for name in ("the run actually reaches the elevated install",
+                         "a root-installed binary is not reported as a "
+                         "download failure",
+                         "the message names elevation as the reason",
+                         "no temp file is left in the install directory",
+                         "the installed binary is unchanged"):
+                skip(name)
+            print("\n%d checks failed, %d skipped"
+                  % (len(FAILS), len(SKIPPED)))
+            sys.exit(1 if FAILS else 0)
         text = run_update_pty(installed, pub.env(home, sudodir))
 
         # The staging decision this test is named for. Reaching the elevated
@@ -256,7 +286,7 @@ def main():
         os.chmod(bindir, 0o755)
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("\n%d checks failed" % len(FAILS))
+    print("\n%d checks failed, %d skipped" % (len(FAILS), len(SKIPPED)))
     sys.exit(1 if FAILS else 0)
 
 

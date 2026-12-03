@@ -124,6 +124,18 @@ class Session:
 def zombie_children(pid):
     """PIDs of processes that are zombies AND direct children of `pid`."""
     out = []
+    if not os.path.isdir("/proc/self"):
+        # No /proc (macOS, BSD): ps lists the same pid/ppid/state triple.
+        # Caveat: ps is a snapshot taken after the fork, so a zombie reaped
+        # between the two calls is missed -- under-reporting, same as a
+        # /proc walk racing the reaper.
+        ps = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,stat="],
+                            capture_output=True, text=True).stdout
+        for line in ps.splitlines():
+            f = line.split()
+            if len(f) == 3 and f[2][0] == "Z" and int(f[1]) == pid:
+                out.append(f[0])
+        return out
     for d in os.listdir("/proc"):
         if not d.isdigit():
             continue

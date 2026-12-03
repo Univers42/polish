@@ -116,7 +116,10 @@ def pty_run_seq(argv, seq):
     out = b""
     time.sleep(0.7)
     for data, wait in seq:
-        os.write(fd, data)
+        try:
+            os.write(fd, data)
+        except OSError:
+            break
         end = time.time() + wait
         while time.time() < end:
             r, _, _ = select.select([fd], [], [], 0.1)
@@ -158,8 +161,28 @@ def bg_stdin_verdict(argv):
             pass
 
 
+# Linux has /proc/<pid>/stat; macOS and the BSDs have no /proc at all, so
+# there the same two numbers come from ps(1). `exec ps` keeps the child's
+# pid, so `-p $$` inside it names the foreground child itself, exactly as
+# /proc/self does. Caveat: ps reads the kernel's view at one instant, same
+# as /proc, but its tpgid column is "-" for a process with no controlling
+# terminal, which the parser reports as a failed probe (None), not a pass.
+HAVE_PROC = os.path.exists("/proc/self/stat")
+PS_FIELDS = "pgid=,tpgid="
+if HAVE_PROC:
+    PROBE_SELF = "cat /proc/self/stat"
+    PROBE_SHELL = "cat /proc/$$/stat"
+    PROBE_PGID_ONLY = "cat /proc/self/stat; cat /proc/$$/stat"
+else:
+    PROBE_SELF = "sh -c 'exec ps -o %s -p $$'" % PS_FIELDS
+    PROBE_SHELL = "ps -o %s -p $$" % PS_FIELDS
+    PROBE_PGID_ONLY = ("sh -c 'exec ps -o pgid= -p $$'; "
+                       "ps -o pgid= -p $$")
+
+
 def _pgrp_tpgid(path):
-    """(pgrp, tpgid) out of a /proc/<pid>/stat dump.
+    """(pgrp, tpgid) out of a /proc/<pid>/stat dump, or out of the
+    `ps -o pgid=,tpgid=` line where there is no /proc.
 
     Split after the LAST ')' -- the comm field is parenthesised and may
     itself contain spaces, so a plain .split() mis-aligns every field.
@@ -167,6 +190,9 @@ def _pgrp_tpgid(path):
     """
     with open(path) as f:
         s = f.read()
+    if not HAVE_PROC:
+        pgrp, tpgid = s.split()
+        return int(pgrp), int(tpgid)
     fields = s[s.rindex(")") + 1:].split()
     return int(fields[2]), int(fields[5])
 
@@ -181,8 +207,8 @@ def fg_pgrps(argv):
     """
     fc = tempfile.mktemp(prefix="hellish_fgpg_")
     fs = tempfile.mktemp(prefix="hellish_shpg_")
-    pty_run(argv, [("cat /proc/self/stat > %s\n" % fc).encode(),
-                   ("cat /proc/$$/stat > %s\n" % fs).encode()])
+    pty_run(argv, [("%s > %s\n" % (PROBE_SELF, fc)).encode(),
+                   ("%s > %s\n" % (PROBE_SHELL, fs)).encode()])
     try:
         child_pg, child_tpgid = _pgrp_tpgid(fc)
         shell_pg, _ = _pgrp_tpgid(fs)
@@ -310,12 +336,15 @@ def main():
     # -c have job control disabled, so a foreground command shares the
     # shell's group there -- in bash too. This is the guard that keeps the
     # fix off the hot path the benchmarks measure.
-    probe = "cat /proc/self/stat; cat /proc/$$/stat"
+    probe = PROBE_PGID_ONLY
     for name, sh in (("hellish", SHELL), ("bash", BASH)):
         r = subprocess.run([sh, "-c", probe], capture_output=True, text=True,
                            env=dict(os.environ, **ENV))
-        lines = [l for l in r.stdout.splitlines() if ")" in l]
-        pgs = [int(l[l.rindex(")") + 1:].split()[2]) for l in lines]
+        if HAVE_PROC:
+            lines = [l for l in r.stdout.splitlines() if ")" in l]
+            pgs = [int(l[l.rindex(")") + 1:].split()[2]) for l in lines]
+        else:
+            pgs = [int(l) for l in r.stdout.split()]
         check("-c (%s): no process groups are created" % name,
               len(pgs) == 2 and pgs[0] == pgs[1], "pgrps=%s" % pgs)
 
