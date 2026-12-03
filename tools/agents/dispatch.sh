@@ -17,7 +17,8 @@
 # ../polish-agents/<name> on branch agent/<name>.
 #
 # Exit: 0 a worker finished and wrote its report
-#       75 every model was rate-limited or failed -> use another worker
+#       75 every model was rate-limited or failed, or the key's daily
+#          free-model quota is spent -> use another worker
 #       69 not enough memory to start (see memwatch.sh)
 #       2 usage
 #
@@ -40,6 +41,10 @@ limit=${AGENT_TIMEOUT:-1200}
 models=${AGENT_MODELS:-$here/models.txt}
 marker='## REPORT'
 limited='429|rate.?limit|quota|too many requests|overloaded|temporarily unavailable'
+# OpenRouter's free tier allows 50 free-model requests a day for the whole
+# key (1000 once credits were bought); one opencode run spends dozens. Once
+# it is spent every model refuses, so walking the list only burns time.
+daily='free-models-per-day'
 
 [ -f "$task" ] || { echo "dispatch: no such task file: $task" >&2; exit 2; }
 [ -f "$root/.opencode/agent/$agent.md" ] ||
@@ -100,6 +105,11 @@ while IFS= read -r model; do
 		echo "done" >"$out/status"
 		echo "dispatch: $name finished on $model; review $tree"
 		exit 0
+	fi
+	if grep -q "$daily" "$out/run.txt"; then
+		echo "dispatch: the account's daily free-model quota is spent;" \
+			"every model will refuse until 00:00 UTC" | tee -a "$out/log.txt"
+		break
 	fi
 	if grep -qiE "$limited" "$out/run.txt"; then
 		echo "dispatch: $model is rate-limited, trying the next" |
