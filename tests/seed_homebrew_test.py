@@ -160,14 +160,22 @@ def main():
               and count(both, BEGIN) == 1)
         with open(rc, "a") as f:
             f.write("export MINE=1\n")
+        # user-uninstall: only its own PATH block goes; a my_shell login
+        # shell installed beside it keeps the Homebrew environment.
         r = seed(home, brew, "Darwin", "--strip-path")
+        kept = read(rc)
+        check("--strip-path removes the PATH block",
+              "# >>> polish path >>>" not in kept)
+        check("--strip-path keeps the Homebrew block",
+              count(kept, BEGIN) == 1 and "HOMEBREW_PREFIX" in kept,
+              kept[-200:])
+        # my-shell-uninstall: both go.
+        r = seed(home, brew, "Darwin", "--strip-all")
         gone = read(rc)
-        check("--strip-path removes the Homebrew block",
+        check("--strip-all removes the Homebrew block",
               BEGIN not in gone and END not in gone and
               "HOMEBREW_PREFIX" not in gone, gone[-200:])
-        check("--strip-path removes the PATH block too",
-              "# >>> polish path >>>" not in gone)
-        check("--strip-path leaves the user's lines", "export MINE=1" in gone)
+        check("--strip-all leaves the user's lines", "export MINE=1" in gone)
 
         # Linux: nothing, even with a brew sitting there.
         lhome = os.path.join(tmp, "linux")
@@ -208,14 +216,14 @@ def main():
               count(ltext, LEGACY_BEGIN) == 1 and BEGIN not in ltext)
         check("no ~/.polishrc grows beside a legacy rc",
               not os.path.exists(os.path.join(lg, ".polishrc")))
-        seed(lg, brew, "Darwin", "--strip-path")
+        seed(lg, brew, "Darwin", "--strip-all")
         check("legacy block stripped",
               LEGACY_BEGIN not in read(os.path.join(lg, ".hellishrc")))
 
         # The uninstall route has to reach the stripper.
         check("register_shell --uninstall strips the managed blocks",
               "seed_hellishrc.sh" in read(REGISTER) and
-              "--strip-path" in read(REGISTER))
+              "--strip-all" in read(REGISTER))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("\n%d failure(s)" % len(FAILS))
