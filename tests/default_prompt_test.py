@@ -52,7 +52,7 @@ def check(name, ok, detail=""):
 
 
 def seed(home, extra_env=None):
-    env = dict(os.environ, HOME=home)
+    env = dict(os.environ, HOME=home, POLISH_UNAME="Linux")
     if extra_env:
         env.update(extra_env)
     return subprocess.run(["sh", SEEDER], capture_output=True, text=True,

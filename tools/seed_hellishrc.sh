@@ -33,7 +33,13 @@
 #   tools/seed_hellishrc.sh --example FILE       use FILE as the template
 #   tools/seed_hellishrc.sh --path-dir DIR       ...and keep DIR on PATH
 #   tools/seed_hellishrc.sh --bin PATH           the binary that will read it
-#   tools/seed_hellishrc.sh --strip-path         drop the PATH block again
+#   tools/seed_hellishrc.sh --strip-path         drop the managed blocks again
+#
+# On macOS, when a Homebrew install is found, a second managed block carries
+# the Homebrew environment (see write_homebrew_block). Test-only overrides:
+#   POLISH_BREW=/path/to/brew   use this brew instead of looking in
+#                               /opt/homebrew/bin and /usr/local/bin
+#   POLISH_UNAME=Darwin|Linux   answer `uname -s` with this
 #
 # Always exits 0 unless it was asked to do something impossible: a missing
 # template is a warning, because an install must not fail over a doc file.
@@ -54,7 +60,7 @@ while [ $# -gt 0 ]; do
 	--path-dir) PATH_DIR="${2:-}"; shift 2 ;;
 	--bin) BIN="${2:-}"; shift 2 ;;
 	--strip-path) STRIP_PATH=1; shift ;;
-	-h|--help) sed -n '3,41p' "$0"; exit 0 ;;
+	-h|--help) sed -n '3,47p' "$0"; exit 0 ;;
 	*) echo "seed_hellishrc: unknown argument: $1" >&2; exit 2 ;;
 	esac
 done
@@ -139,6 +145,14 @@ LEGACY_PATH_END='# <<< hellish path <<<'
 case "$RC" in
 */.hellishrc) PATH_BEGIN="$LEGACY_PATH_BEGIN"; PATH_END="$LEGACY_PATH_END" ;;
 *) PATH_BEGIN='# >>> polish path >>>'; PATH_END='# <<< polish path <<<' ;;
+esac
+# Same naming rule for the Homebrew block.
+LEGACY_BREW_BEGIN='# >>> hellish homebrew >>>'
+LEGACY_BREW_END='# <<< hellish homebrew <<<'
+case "$RC" in
+*/.hellishrc) BREW_BEGIN="$LEGACY_BREW_BEGIN"; BREW_END="$LEGACY_BREW_END" ;;
+*) BREW_BEGIN='# >>> polish homebrew >>>'
+	BREW_END='# <<< polish homebrew <<<' ;;
 esac
 
 # ── seeding ────────────────────────────────────────────────────────────────
@@ -253,13 +267,13 @@ seed_themes() {
 	printf '        try:  prompt          (list)   prompt preview   (see them all)\n'
 }
 
-# ── the managed PATH block ─────────────────────────────────────────────────
-# Delete an existing block from stdin, under either marker spelling. A
-# half-removed block (someone deleted one marker by hand) degrades to "leave
-# it alone" rather than eating the rest of the file.
-strip_path_block() {
-	awk -v b="$PATH_BEGIN" -v e="$PATH_END" \
-		-v lb="$LEGACY_PATH_BEGIN" -v le="$LEGACY_PATH_END" '
+# ── the managed blocks (PATH, Homebrew) ────────────────────────────────────
+# strip_block BEGIN END LEGACY_BEGIN LEGACY_END: delete an existing block
+# from stdin, under either marker spelling. A half-removed block (someone
+# deleted one marker by hand) degrades to "leave it alone" rather than eating
+# the rest of the file.
+strip_block() {
+	awk -v b="$1" -v e="$2" -v lb="$3" -v le="$4" '
 		$0 == e || $0 == le { skip = 0; next }
 		$0 == b || $0 == lb { skip = 1 }
 		skip    { next }
@@ -278,11 +292,9 @@ trim_trailing_blanks() {
 
 write_path_block() {
 	_dir="$1"
-	[ -e "$RC" ] || : > "$RC"
-	strip_path_block < "$RC" | trim_trailing_blanks > "$RC.new" || return 1
-
-	cat >> "$RC.new" <<EOF
-
+	write_block "$PATH_BEGIN" "$PATH_END" \
+		"$LEGACY_PATH_BEGIN" "$LEGACY_PATH_END" \
+		"$(printf '%s puts %s on PATH' "$RC" "$_dir")" <<EOF
 $PATH_BEGIN
 # Added by polish's installer. Everything between the markers is
 # regenerated on re-install and removed by \`make user-uninstall\` — put your
@@ -310,6 +322,18 @@ case ":\$PATH:" in
 esac
 $PATH_END
 EOF
+}
+
+# write_block BEGIN END LEGACY_BEGIN LEGACY_END DONE_MSG: replace the block in
+# $RC with the text on stdin (which carries its own markers), then print
+# DONE_MSG. One writer for every block the installer owns, so the parse check
+# and the never-lose-the-rc rename below cannot drift between them.
+write_block() {
+	_wb_msg="$5"
+	[ -e "$RC" ] || : > "$RC"
+	strip_block "$1" "$2" "$3" "$4" < "$RC" | trim_trailing_blanks \
+		> "$RC.new" || return 1
+	{ printf '\n'; cat; } >> "$RC.new"
 
 	# Refuse to leave behind an rc that will not parse: this file is sourced
 	# by every interactive hellish, and this script is the one that wrote it.
@@ -332,11 +356,11 @@ EOF
 				"$RC" >&2
 			return 1
 		fi
-		printf '  \033[1;33m!\033[0m  %s does not parse as it is; the PATH block is added anyway\n' \
+		printf '  \033[1;33m!\033[0m  %s does not parse as it is; the block is added anyway\n' \
 			"$RC" >&2
 	fi
 	mv -f "$RC.new" "$RC" || return 1
-	printf '  \033[1;32m✓\033[0m  %s puts %s on PATH\n' "$RC" "$_dir"
+	printf '  \033[1;32m✓\033[0m  %s\n' "$_wb_msg"
 }
 
 # rc_parses FILE -> 0 when the shell that will source FILE accepts it: --bin,
@@ -358,21 +382,139 @@ rc_parses() {
 	fi
 }
 
-# Both rc names: an uninstall must not depend on which one this machine has.
-remove_path_block() {
+# ── the managed Homebrew block (macOS only) ────────────────────────────────
+# A LOGIN polish reads /etc/profile, ~/.profile and the rc -- never
+# ~/.zprofile, which is where Homebrew's installer tells people to evaluate
+# `brew shellenv`. Switching the login shell to polish therefore silently
+# dropped HOMEBREW_PREFIX/CELLAR/REPOSITORY, MANPATH and INFOPATH, and on a
+# machine without an /etc/paths.d entry (an Intel Mac) brew's bin too.
+#
+# The eval itself is NOT written: it spawns brew (a bash script) in every
+# interactive shell. brew is asked once, now, and what it printed becomes
+# static lines.
+#
+# Caveat: a snapshot taken at install time; if Homebrew moves, re-run the
+# installer. Parsing is of `brew shellenv sh` as of brew 5.x/7.x: an
+# INFOPATH or MANPATH line of another shape is dropped, not guessed at, and
+# an unusable HOMEBREW_* value skips the whole block with a warning.
+
+# brew_path -> the brew to ask, or nothing.
+brew_path() {
+	for _b in "${POLISH_BREW:-}" /opt/homebrew/bin/brew /usr/local/bin/brew; do
+		if [ -n "$_b" ] && [ -x "$_b" ]; then
+			printf '%s\n' "$_b"
+			return 0
+		fi
+	done
+	return 1
+}
+
+# env_value NAME < shellenv-output -> the value in `export NAME="...";`.
+env_value() {
+	sed -n "s/^export $1=\"\\([^\"]*\\)\";\$/\\1/p" | head -n 1
+}
+
+# safe_dir VALUE -> 0 for an absolute path of plain characters. The value is
+# written into a file the shell sources, so anything that could break out of
+# a double-quoted string is refused rather than escaped.
+safe_dir() {
+	case "$1" in
+	/*) ;;
+	*) return 1 ;;
+	esac
+	case "$1" in
+	*[!A-Za-z0-9_./+@-]*) return 1 ;;
+	esac
+	return 0
+}
+
+# brew_block_body PREFIX CELLAR REPOSITORY SHELLENV_OUTPUT -> the whole
+# block, markers included.
+brew_block_body() {
+	_prefix="$1"; _cellar="$2"; _repo="$3"; _senv="$4"
+	printf '%s\n' "$BREW_BEGIN"
+	cat <<EOF
+# Added by polish's installer. Everything between the markers is
+# regenerated on re-install and removed by \`make user-uninstall\` and
+# \`make my-shell-uninstall\` — put your own edits outside them.
+#
+# Why: a login polish never reads ~/.zprofile, where \`brew shellenv\` is
+# normally evaluated, so without this the Homebrew environment is lost when
+# polish becomes the login shell. These are the values \`brew shellenv\`
+# printed at install time, as static lines: the usual eval would spawn brew
+# on every interactive start.
+#
+# Caveat: values are snapshotted at install time. If Homebrew moves,
+# re-run the installer.
+export HOMEBREW_PREFIX="$_prefix"
+export HOMEBREW_CELLAR="$_cellar"
+export HOMEBREW_REPOSITORY="$_repo"
+case ":\$PATH:" in
+	*":$_prefix/bin:"*) ;;
+	*) PATH="$_prefix/bin:$_prefix/sbin:\$PATH"; export PATH ;;
+esac
+EOF
+	printf '%s\n' "$_senv" | grep -F -e '[ -z "${MANPATH-}" ]' | head -n 1
+	_info="$(printf '%s\n' "$_senv" | sed -n \
+		's/^export INFOPATH="\([^"$]*\):\${INFOPATH:-}";$/\1/p' | head -n 1)"
+	if [ -n "$_info" ] && safe_dir "$_info"; then
+		cat <<EOF
+case ":\${INFOPATH:-}:" in
+	*":$_info:"*) ;;
+	*) INFOPATH="$_info:\${INFOPATH:-}"; export INFOPATH ;;
+esac
+EOF
+	fi
+	printf '%s\n' "$BREW_END"
+}
+
+# write_homebrew_block: Darwin and a brew -> the block; anything else is a
+# no-op. A brew that will not answer is a warning, never a failed install.
+write_homebrew_block() {
+	[ "${POLISH_UNAME:-$(uname -s)}" = "Darwin" ] || return 0
+	_brew="$(brew_path)" || return 0
+	# env -i: a brew run from a shell that already carries HOMEBREW_PREFIX
+	# prints nothing (it considers the environment done), which would read
+	# as a failure here.
+	_senv="$(env -i HOME="$TARGET_HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+		"$_brew" shellenv sh 2>/dev/null)" || _senv=""
+	_prefix="$(printf '%s\n' "$_senv" | env_value HOMEBREW_PREFIX)"
+	_cellar="$(printf '%s\n' "$_senv" | env_value HOMEBREW_CELLAR)"
+	_repo="$(printf '%s\n' "$_senv" | env_value HOMEBREW_REPOSITORY)"
+	if ! { safe_dir "$_prefix" && safe_dir "$_cellar" && safe_dir "$_repo"; }
+	then
+		printf '  \033[1;33m!\033[0m  %s shellenv sh gave nothing usable — no Homebrew block\n' \
+			"$_brew" >&2
+		return 0
+	fi
+	brew_block_body "$_prefix" "$_cellar" "$_repo" "$_senv" \
+		| write_block "$BREW_BEGIN" "$BREW_END" \
+			"$LEGACY_BREW_BEGIN" "$LEGACY_BREW_END" \
+			"$RC carries the Homebrew environment ($_prefix)"
+}
+
+# remove_block LABEL BEGIN END LEGACY_BEGIN LEGACY_END, over both rc names:
+# an uninstall must not depend on which one this machine has.
+remove_block() {
 	for _rc in "$TARGET_HOME/.polishrc" "$TARGET_HOME/.hellishrc"; do
 		[ -f "$_rc" ] || continue
-		grep -qxF -e "$PATH_BEGIN" -e "$LEGACY_PATH_BEGIN" "$_rc" 2>/dev/null \
-			|| continue
-		strip_path_block < "$_rc" | trim_trailing_blanks > "$_rc.new" \
-			|| return 1
+		grep -qxF -e "$2" -e "$4" "$_rc" 2>/dev/null || continue
+		strip_block "$2" "$3" "$4" "$5" < "$_rc" | trim_trailing_blanks \
+			> "$_rc.new" || return 1
 		mv -f "$_rc.new" "$_rc" || return 1
-		printf '  \033[1;32m✓\033[0m  removed the PATH block from %s\n' "$_rc"
+		printf '  \033[1;32m✓\033[0m  removed the %s block from %s\n' "$1" "$_rc"
 	done
 }
 
+remove_blocks() {
+	remove_block PATH "$PATH_BEGIN" "$PATH_END" \
+		"$LEGACY_PATH_BEGIN" "$LEGACY_PATH_END" || return 1
+	remove_block Homebrew "$BREW_BEGIN" "$BREW_END" \
+		"$LEGACY_BREW_BEGIN" "$LEGACY_BREW_END"
+}
+
 if [ "$STRIP_PATH" = "1" ]; then
-	remove_path_block || exit 1
+	remove_blocks || exit 1
 	exit 0
 fi
 
@@ -385,4 +527,5 @@ seed_themes || exit 1
 if [ -n "$PATH_DIR" ]; then
 	write_path_block "$PATH_DIR" || true
 fi
+write_homebrew_block || true
 exit 0

@@ -47,6 +47,7 @@ def seed(home, example=EXAMPLE):
     """Run the seeder against a throwaway HOME."""
     env = dict(os.environ)
     env["HOME"] = home
+    env["POLISH_UNAME"] = "Linux"  # no Homebrew block: byte-for-byte checks
     return subprocess.run(["sh", SEEDER, "--example", example],
                           capture_output=True, text=True, env=env,
                           timeout=30)
