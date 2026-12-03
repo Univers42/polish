@@ -29,6 +29,10 @@ int		pal_wait_any(t_shell *st, int *status, int options);
 int		pal_kill(t_shell *st, int pid, int sig);
 int		pal_kill_pgid(t_shell *st, int pgid, int sig);
 int		pal_pipe(int fds[2]);
+/* bash's HOSTTYPE, OSTYPE and MACHTYPE for this machine; fresh strings. */
+char	*pal_hosttype(void);
+char	*pal_ostype(void);
+char	*pal_machtype(void);
 /* Integer part of the 1-minute load average, -1 when unknown. */
 int		pal_load_1min(void);
 
