@@ -57,3 +57,16 @@ cd -qL /tmp 2>/dev/null; echo $?
 cd -- -q 2>/dev/null; echo $?
 cd -q -- /tmp 2>/dev/null; echo $?
 q=1; cd /tmp 2>/dev/null && echo moved
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; "$0" -c 'pwd; echo "$PWD"'
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; "$0" -c 'pwd -P; pwd -L'
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; PWD=/nonsense "$0" -c pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; PWD=$PWD/. "$0" -c pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; PWD=$PWD/../LNK "$0" -c pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; PWD=sd "$0" -c pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; export POSIXLY_CORRECT=1; PWD=$PWD/../sd "$0" -c pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; pwd -P; echo "$PWD"; pwd
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; pwd -PL; echo "$PWD"; pwd -LP; echo "$PWD"
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; x=$(pwd -P); echo "$PWD"; echo "$x"
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; pwd -P >/dev/null; cd ..; echo "$OLDPWD"; cd - >/dev/null; pwd
+pwd -x 2>/dev/null; echo st=$?
+pwd -- ; pwd -L oi; pwd -P -- oi

@@ -40,9 +40,10 @@ t_env	str_to_env(char *str)
 
 /* Bootstrap a t_vec_env from the host's envp[].  IFS is force-set here
    (not exported) so word-splitting has a sane default even if the parent
-   deliberately cleared it.  PWD is overridden with getcwd() so it is
-   always accurate -- a parent that chdir'd after setting PWD would give
-   us a stale value otherwise. */
+   deliberately cleared it.  PWD is overridden with state->cwd, which
+   init_cwd only took from the parent after checking it names this
+   directory -- a parent that chdir'd after setting PWD would give us a
+   stale value otherwise. */
 t_vec_env	env_to_vec_env(t_shell *state, char **envp)
 {
 	t_vec_env	ret;
