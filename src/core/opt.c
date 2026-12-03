@@ -43,8 +43,10 @@ void	cli_long_word(t_shell *state, t_cli *cli, const char *w)
 }
 
 /* One short-option word (-eux, +o, -oo, -c ...).  Letters map to set
-   options; 'c'/'i' are the invocation flags; each 'o' consumes the next
-   argv word as an `-o name` long option (so `-oo a b` sets two).  Unknown
+   options; 'c'/'i' are the invocation flags; 'l' is
+   --login, '+l' included (bash ignores the sign for invocation flags);
+   each 'o' consumes the next argv word as an `-o name` long option (so
+   `-oo a b` sets two).  Unknown
    letter => usage error.  Returns the count of EXTRA argv words consumed
    by embedded 'o's so the scanner can skip past them. */
 int	cli_opt_word(t_shell *state, t_cli *cli, const char *w)
@@ -62,6 +64,8 @@ int	cli_opt_word(t_shell *state, t_cli *cli, const char *w)
 			cli->cmode = true;
 		else if (w[j] == 'i')
 			cli->inter = true;
+		else if (w[j] == 'l')
+			state->option_flags |= OPT_FLAG_LOGIN;
 		else if (w[j] == 'o')
 			extra += cli_take_o(state, cli, sign, cli->i + 1 + extra);
 		else if (cli_known_short(w[j]))
