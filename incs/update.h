@@ -171,6 +171,10 @@ void		update_api_url(char *out, size_t n);
 /* The asset name this OS/arch can run; 0 when nothing is published for it. */
 int			update_asset_name(char *out, size_t n);
 
+/* Platform label for --version: the asset name, else "<os>-<arch>, no
+   published binary" from uname. */
+void		update_platform_label(char *out, size_t n);
+
 /* Download URL for one asset of release `tag`; 0 if the base is not https. */
 int			update_asset_url(const char *tag, const char *asset,
 				char *out, size_t n);
