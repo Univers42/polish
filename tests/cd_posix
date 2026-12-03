@@ -70,3 +70,8 @@ rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; x=$(pwd -P); echo "$PWD"; echo "$
 rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; pwd -P >/dev/null; cd ..; echo "$OLDPWD"; cd - >/dev/null; pwd
 pwd -x 2>/dev/null; echo st=$?
 pwd -- ; pwd -L oi; pwd -P -- oi
+rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; pushd LNK >/dev/null; pwd; dirs | sed "s|$PWD|HERE|g"; echo "${PWD##*/}"
+rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; pushd LNK >/dev/null; pushd in >/dev/null; pwd | sed 's|.*/LNK|LNK|'; popd >/dev/null; pwd | sed 's|.*/||'; popd >/dev/null; pwd -P | sed 's|.*/||'
+rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; pushd LNK >/dev/null; cd ..; pwd | sed 's|.*/||'; popd >/dev/null 2>&1; echo st=$?
+pushd /nonexistent_dir_xyz 2>/dev/null; echo st=$?; dirs | wc -w | tr -d ' '
+pushd / >/dev/null; pushd /usr/../usr/./bin >/dev/null; pwd; popd >/dev/null; pwd; echo "$OLDPWD"
