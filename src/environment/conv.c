@@ -21,8 +21,9 @@
 #include "libft.h"
 
 /* Split "KEY=VALUE" on the '=' sign, duplicate both halves.
-   ft_assert blows up loudly if there's no '=' -- malformed envp[] is a
-   host bug, not ours, so crashing early beats silently misreading it. */
+   The assert is an internal invariant now, not input validation: the one
+   caller that feeds this untrusted strings (env_to_vec_env) filters the
+   malformed ones out first. */
 t_env	str_to_env(char *str)
 {
 	t_env	ret;
@@ -43,19 +44,30 @@ t_env	str_to_env(char *str)
    deliberately cleared it.  PWD is overridden with state->cwd, which
    init_cwd only took from the parent after checking it names this
    directory -- a parent that chdir'd after setting PWD would give us a
-   stale value otherwise. */
+   stale value otherwise.
+     An entry with no '=' or with an empty name is skipped (issue #380).
+   envp[] is whatever the parent chose to pass to execve; nothing obliges
+   it to be well formed.  Such an entry used to reach str_to_env's assert
+   and kill the shell before it read a single command (SIGABRT with ASan,
+   SIGSEGV at -O3) -- a login shell that any launcher could crash.  bash
+   starts normally and does not import the entry. */
 t_vec_env	env_to_vec_env(t_shell *state, char **envp)
 {
 	t_vec_env	ret;
 	t_env		tmp;
+	char		*eq;
 
 	vec_init(&ret);
 	ret.elem_size = sizeof(t_env);
 	env_index_mark_dirty();
 	while (*envp)
 	{
-		tmp = str_to_env(*envp);
-		vec_push(&ret, &tmp);
+		eq = ft_strchr(*envp, '=');
+		if (eq && eq != *envp)
+		{
+			tmp = str_to_env(*envp);
+			vec_push(&ret, &tmp);
+		}
 		envp++;
 	}
 	if (state->cwd.len)
