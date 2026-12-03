@@ -37,6 +37,15 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAILS = []
 
+# When the suite itself is started as `make pty-test CC=...`, make exports
+# that override to every child through MAKEFLAGS, and the nested `make flags`
+# below would answer for that compiler while this file checks the answer
+# against plain `cc`. Drop make's own variables so each call here is a fresh
+# top-level make.
+CLEAN_ENV = {k: v for k, v in os.environ.items()
+             if k not in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES",
+                          "MAKELEVEL", "CC")}
+
 REJECT_LEAK = """#!/bin/sh
 for a in "$@"; do
 	case "$a" in
@@ -76,7 +85,8 @@ def make_flags(compiler):
     cmd = ["make", "-s", "flags", "MODE=debug"]
     if compiler:
         cmd.append("CC=" + compiler)
-    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                         env=CLEAN_ENV)
     flags = {}
     for line in out.stdout.splitlines():
         key, sep, value = line.partition("=")
