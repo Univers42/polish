@@ -97,7 +97,7 @@ while IFS= read -r model; do
 	cat "$out/run.txt" >>"$out/log.txt"
 	if [ "$rc" -eq 0 ] && grep -q "$marker" "$out/run.txt"; then
 		echo "$model" >"$out/model"
-		echo done >"$out/status"
+		echo "done" >"$out/status"
 		echo "dispatch: $name finished on $model; review $tree"
 		exit 0
 	fi
