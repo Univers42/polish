@@ -73,9 +73,9 @@ static void	set_optind(t_shell *state)
 }
 
 /* Identity variables bash sets as (non-exported) shell vars at startup:
-   $UID, $HOSTNAME, $OSTYPE. Only patched in when the parent left a gap,
-   like every other setter here. OSTYPE matches bash's configure triplet
-   suffix on this platform. */
+   $UID, $EUID, $HOSTNAME. Only patched in when the parent left a gap,
+   like every other setter here.  OSTYPE/MACHTYPE/HOSTTYPE and the version
+   arrays are seeded separately by set_bash_ident(). */
 static void	set_id_vars(t_shell *state)
 {
 	char	host[256];
@@ -90,16 +90,7 @@ static void	set_id_vars(t_shell *state)
 		&& gethostname(host, sizeof(host)) == 0)
 		env_set(&state->env, env_create(ft_strdup("HOSTNAME"),
 				ft_strdup(host), false));
-	if (!env_get(&state->env, "OSTYPE"))
-		env_set(&state->env, env_create(ft_strdup("OSTYPE"),
-				ft_strdup("linux-gnu"), false));
-	if (!env_get(&state->env, "BASH_VERSION"))
-		env_set(&state->env, env_create(ft_strdup("BASH_VERSION"),
-				ft_strdup("5.2.0(1)-release"), false));
-	if (!env_get(&state->env, "BASH_VERSINFO"))
-		env_set(&state->env, env_create(ft_strdup("BASH_VERSINFO"),
-				arr_from_elems((char *[]){"5", "2", "0", "1",
-					"release", "x86_64-pc-linux-gnu"}, 6, NULL), false));
+	set_bash_ident(state);
 }
 
 /* Top-level init: call all the individual setters in order, then add

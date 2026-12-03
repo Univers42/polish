@@ -140,3 +140,6 @@ v=aXbXc; echo "${v//[XY]/-}"
 v=a.b.c; echo "${v//[.]/_}"
 v=abc; echo "${v//[a-c]/_}"
 v="a[b"; echo "${v//"["/_}"
+echo "$OSTYPE"; echo "$MACHTYPE"; echo "$HOSTTYPE"
+echo "${BASH_VERSINFO[5]}"; [ "${BASH_VERSINFO[5]}" = "$MACHTYPE" ] && echo same
+OSTYPE=custom; echo "$OSTYPE"; unset OSTYPE; echo "[$OSTYPE]"
