@@ -25,10 +25,10 @@ export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
 
 mkdir -p "$work" "$prefix"
 cd "$work"
-curl -fsSL -o readline-8.3.tar.gz "$BASE/readline-8.3.tar.gz"
+curl --proto "=https" --proto-redir "=https" --tlsv1.2 -fsSL -o readline-8.3.tar.gz "$BASE/readline-8.3.tar.gz"
 echo "$RL_SHA256  readline-8.3.tar.gz" | shasum -a 256 -c -
 for n in 1 2 3 4 5 6; do
-	curl -fsSL -o "readline83-00$n" "$BASE/readline-8.3-patches/readline83-00$n"
+	curl --proto "=https" --proto-redir "=https" --tlsv1.2 -fsSL -o "readline83-00$n" "$BASE/readline-8.3-patches/readline83-00$n"
 done
 got=$(cat readline83-001 readline83-002 readline83-003 readline83-004 \
 	readline83-005 readline83-006 | shasum -a 256 | sed 's/ .*//')
