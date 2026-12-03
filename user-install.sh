@@ -134,10 +134,22 @@ quiet() {
 # starts. An exec there would replace your desktop session's shell. The
 # `case $- in *i*` guard in the hook already covers that, but not editing the
 # file at all is the belt to that suspenders.
+#
+# macOS has no getent: accounts live in Directory Services, so ask dscl
+# before falling back to $SHELL. The fallback alone was wrong exactly when
+# it mattered: the hook this script installs sets SHELL to polish, so on a
+# Mac `make user-uninstall` concluded the login shell was polish and refused
+# with "don't know which rc file 'polish' reads". tools/register_shell.sh
+# (passwd_line_of) does the same lookup; this script is also run alone, from
+# `curl | sh`, so it cannot source that one.
 login_shell_path() {
 	_ls=""
 	if command -v getent >/dev/null 2>&1; then
 		_ls="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)"
+	fi
+	if [ -z "$_ls" ] && command -v dscl >/dev/null 2>&1; then
+		_ls="$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null \
+			| awk '{ print $2 }')"
 	fi
 	[ -n "$_ls" ] || _ls="${SHELL:-/bin/sh}"
 	printf '%s\n' "$_ls"
