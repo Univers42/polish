@@ -1,6 +1,6 @@
 exec 4>a 2>b; echo TO4 >&4; echo TO2 >&2; cat a; cat b
 exec 2>b 4>a; echo TO4 >&4; echo TO2 >&2; cat a; cat b
-exec 3>a 1>b; echo OUT; echo T3 >&3; cat a b
+exec 9>&1 3>a 1>b; echo OUT; echo T3 >&3; cat a b >&9
 exec 3>&2 2>b; echo E >&2; echo T3 >&3; cat b
 exec 5>a 6>b; echo A >&5; echo B >&6; cat a b
 exec 9>a 8>b; echo A >&9; echo B >&8; cat a b
