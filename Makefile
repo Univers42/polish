@@ -256,6 +256,31 @@ LDFLAGS += $(EXTRA_LDFLAGS)
 # link: readline's undefined terminal symbols are only resolved by a -lncurses
 # that follows it. Putting them in EXTRA_LDFLAGS would place them before
 # -lreadline (see the link rule) and leave those symbols undefined.
+# macOS release builds link GNU readline statically (issue #219). Homebrew's
+# readline is keg-only: linked dynamically, the binary records the absolute
+# path /opt/homebrew/opt/readline/lib/libreadline.8.dylib, so it starts only
+# on a machine that has that exact file -- and stops starting on this one
+# the day `brew upgrade` or `brew uninstall` moves it. That is not something
+# a login shell can afford. The archive is linked instead and termcap comes
+# from the system's libncurses, so `otool -L` lists system libraries only.
+# Licence: GNU readline is GPLv3 and this shell is MIT. Linking it, either
+# way, makes a DISTRIBUTED binary subject to the GPL; a build for your own
+# machine is not distribution. Release packaging must settle that first.
+# Debug builds stay dynamic (faster links, and nobody ships them);
+# READLINE_STATIC=0 or =1 on the command line overrides either way.
+ifeq ($(UNAME_S),Darwin)
+ifeq ($(MODE),debug)
+READLINE_STATIC ?= 0
+else
+READLINE_STATIC ?= 1
+endif
+ifeq ($(READLINE_STATIC),1)
+ifneq ($(wildcard $(BREW_PREFIX_RL)/lib/libreadline.a),)
+LDLIBS      := $(BREW_PREFIX_RL)/lib/libreadline.a -lncurses
+endif
+endif
+endif
+
 LDLIBS  += $(EXTRA_LDLIBS)
 
 # Allocator backend selector. SAFE=1 links against libc malloc/free (keeps
