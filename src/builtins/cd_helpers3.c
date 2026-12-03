@@ -77,8 +77,11 @@ char	*cd_canonicalize(const char *path)
 }
 
 /* Build the destination of a logical cd: an absolute operand is canonicalized
-   as-is; a relative one is first anchored to $PWD (the shell's idea of where
-   it is, symlinks and all), then canonicalized. */
+   as-is; a relative one is first anchored to the shell's own logical cwd
+   (symlinks and all), then canonicalized.  The anchor is state->cwd, not the
+   $PWD variable: a script or an inherited environment can set PWD to
+   anything, and `PWD=/usr; cd .` must stay where the shell is, as in bash.
+   $PWD is only the fallback when the cwd is unknown. */
 char	*cd_logical_path(t_shell *state, const char *target)
 {
 	char	*base;
@@ -88,10 +91,12 @@ char	*cd_logical_path(t_shell *state, const char *target)
 
 	if (target[0] == '/')
 		return (cd_canonicalize(target));
-	base = env_expand(state, PWD_NAME);
-	if (!base || !base[0])
+	base = NULL;
+	if (state->cwd.len)
 		base = (char *)state->cwd.ctx;
-	if (!base)
+	if (!base || !base[0])
+		base = env_expand(state, PWD_NAME);
+	if (!base || !base[0])
 		base = "/";
 	pre = ft_strjoin(base, "/");
 	if (!pre)

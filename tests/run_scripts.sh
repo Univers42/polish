@@ -52,7 +52,15 @@ esac
 OUT="$(mktemp -d)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$OUT" "$WORK"' EXIT
-export ASAN_OPTIONS="detect_leaks=1:abort_on_error=0:exitcode=0"
+# Leak detection is asked for only where the binary has it. An ASan build
+# without LeakSanitizer (Apple clang on arm64, the Makefile's fallback)
+# aborts at startup on detect_leaks=1 ("not supported on this platform"),
+# which made every script here fail with status 134.
+LEAKS=1
+ASAN_OPTIONS=detect_leaks=1 "$H" -c : >/dev/null 2>&1 || LEAKS=0
+[ "$LEAKS" = 1 ] || echo "note: this build has no leak detection; \
+leaks are NOT checked in this run" >&2
+export ASAN_OPTIONS="detect_leaks=$LEAKS:abort_on_error=0:exitcode=0"
 export LSAN_OPTIONS="exitcode=0"
 export HELLISH_NO_BANNER=1 HELLISH_NO_UPDATE_CHECK=1
 

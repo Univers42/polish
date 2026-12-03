@@ -75,3 +75,11 @@ rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; pushd LNK >/dev/null; pushd in >/de
 rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; pushd LNK >/dev/null; cd ..; pwd | sed 's|.*/||'; popd >/dev/null 2>&1; echo st=$?
 pushd /nonexistent_dir_xyz 2>/dev/null; echo st=$?; dirs | wc -w | tr -d ' '
 pushd / >/dev/null; pushd /usr/../usr/./bin >/dev/null; pwd; popd >/dev/null; pwd; echo "$OLDPWD"
+rm -rf au; mkdir -p au/real/sub au/real/x au/x; ln -s "$PWD/au/real/sub" au/lnk; cd au/real; export POSIXLY_CORRECT=1; PWD="${PWD%/real}/lnk/.." "$0" -c 'pwd >p; sed "s|.*/au|au|" p; cd x; pwd -P | sed "s|.*/au|au|"'
+rm -rf au; mkdir -p au/real; cd au/real; export POSIXLY_CORRECT=1; PWD="$PWD/nonexist/.." "$0" -c 'pwd | sed "s|.*/au|au|"'
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; x=$(pwd -P; echo "${PWD##*/}"); echo "${x##*/}"; echo "${PWD##*/}"
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; cat <(pwd -P >/dev/null; echo "${PWD##*/}"); echo "${PWD##*/}"
+rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; readonly PWD; pwd -P 2>/dev/null | sed 's|.*/||'; pwd -P >/dev/null 2>&1; echo "st=$? ${PWD##*/}"
+rm -rf sd; mkdir -p sd/in; cd sd; PWD=/usr; cd in; pwd -P | sed 's|.*/sd|sd|'
+rm -rf sd; mkdir -p sd/in; cd sd; PWD=/usr; pushd in >/dev/null; pwd -P | sed 's|.*/sd|sd|'; pushd . >/dev/null; pwd -P | sed 's|.*/sd|sd|'
+pushd "" 2>/dev/null; echo st=$?; dirs | wc -w | tr -d ' '

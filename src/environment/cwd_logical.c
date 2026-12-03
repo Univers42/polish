@@ -46,6 +46,13 @@ static bool	names_current_dir(const char *path)
  * textually ("." and ".." folded, links kept), as bash --posix does:
  * PWD=/tmp/. becomes /tmp, not /private/tmp.
  *
+ * Both spellings are checked, because folding ".." as text can name another
+ * directory than the kernel reaches: with lnk -> real/sub and the shell in
+ * real, PWD=lnk/.. IS the current directory, but its folded form is the
+ * parent of lnk.  Checking only the value as given and then storing the
+ * folded one let a hostile environment make pwd, $PWD and a relative cd
+ * disagree with where the shell really was.
+ *
  * @return A fresh string on the active heap, or NULL when PWD is unset, not
  *         absolute, or names another directory; the caller then falls back
  *         to getcwd().
@@ -53,9 +60,13 @@ static bool	names_current_dir(const char *path)
 char	*inherited_logical_cwd(void)
 {
 	const char	*pwd;
+	char		*canon;
 
 	pwd = getenv("PWD");
 	if (!pwd || pwd[0] != '/' || !names_current_dir(pwd))
 		return (NULL);
-	return (cd_canonicalize(pwd));
+	canon = cd_canonicalize(pwd);
+	if (canon && names_current_dir(canon))
+		return (canon);
+	return (xfree(canon), NULL);
 }
