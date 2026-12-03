@@ -1,17 +1,138 @@
 name: release
 
 # Cut a release by pushing a tag:  git tag v2.1.0 && git push origin v2.1.0
+#
+# workflow_dispatch and pull_request (this file only) run every build, smoke
+# and gate step so release.yml can be exercised without a tag. Everything that
+# publishes (GitHub release, npm, Docker Hub) is guarded by
+# startsWith(github.ref, 'refs/tags/v') and is skipped in those modes; the
+# macOS binaries are then only uploaded as workflow artifacts.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'tools/build_readline_macos.sh'
 
 permissions:
   contents: write
 
 jobs:
+  # The macOS binaries are separate jobs because they need a macOS runner;
+  # `binary` waits for them so one release is never published half-built.
+  # Runners: macos-15 (arm64) and macos-15-intel (x86_64); the 13/14 images
+  # are retired, so the 13.0 floor is enforced at build time (MACOS_MIN in
+  # the Makefile, checked below with otool) rather than by running on 13.
+  macos:
+    name: macOS ${{ matrix.arch }} binary
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64 }
+          - { runner: macos-15-intel, arch: x86_64 }
+    env:
+      HELLISH_NO_BANNER: 1
+      HELLISH_NO_UPDATE_CHECK: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Check the runner matches the asset name
+        run: |
+          set -eux
+          [ "$(uname -m)" = "${{ matrix.arch }}" ]
+      # Homebrew's libreadline.a is built for the runner's own macOS, which
+      # ld flags as "built for newer 'macOS'" when linked at a 13.0 floor.
+      # So readline is built from the pinned official tarball instead.
+      - name: Restore static readline
+        id: rl
+        uses: actions/cache@v4
+        with:
+          path: ~/readline-static
+          key: readline-static-${{ runner.arch }}-${{ hashFiles('tools/build_readline_macos.sh') }}
+      - name: Build static readline for macOS 13.0
+        if: steps.rl.outputs.cache-hit != 'true'
+        run: |
+          MACOSX_DEPLOYMENT_TARGET=13.0 \
+            sh tools/build_readline_macos.sh "$HOME/readline-static" "$RUNNER_TEMP/rl"
+      # `make re` + tee: the linker's warnings are the evidence the deployment
+      # target held, so they are searched rather than scrolled past.
+      - name: Build (release, macOS 13.0 floor)
+        run: |
+          set -eu
+          cc --version | head -1
+          sw_vers | tr '\n' ' '; uname -m
+          set -o pipefail
+          make re OPT=1 MACOS_MIN=13.0 BREW_PREFIX_RL="$HOME/readline-static" \
+            2>&1 | tee build.log
+          if grep -q "built for newer" build.log; then
+            echo "::error::ld reports an object built for a newer macOS" >&2
+            exit 1
+          fi
+          test -x build/bin/hellish
+      - name: Stage polish-darwin-${{ matrix.arch }} + checksum
+        run: |
+          set -eux
+          name=polish-darwin-${{ matrix.arch }}
+          cp build/bin/hellish "$name"
+          file "$name"
+          # Two spaces, "HASH  NAME": the format install.sh and the updater
+          # parse, identical to the Linux .sha256 files.
+          shasum -a 256 "$name" > "$name.sha256"
+          cat "$name.sha256"
+      - name: Verify floor, dependencies and signature
+        run: |
+          set -eux
+          name=polish-darwin-${{ matrix.arch }}
+          otool -l "$name" | grep -A4 LC_BUILD_VERSION
+          otool -l "$name" | grep -A4 LC_BUILD_VERSION | grep -q 'minos 13\.0$'
+          otool -L "$name"
+          # Only system libraries may be linked: a /opt/homebrew or
+          # /usr/local path here is a runtime dependency users do not have.
+          if otool -L "$name" | tail -n +2 | grep -v '^[[:space:]]*/usr/lib/'; then
+            echo "::error::binary links a non-system library" >&2
+            exit 1
+          fi
+          codesign -dv "$name"
+          codesign --verify --strict --verbose=2 "$name"
+      - name: Smoke test the staged binary
+        run: |
+          set -eux
+          name=polish-darwin-${{ matrix.arch }}
+          "./$name" --version | tee version.txt
+          grep -q "$name" version.txt
+          [ "$("./$name" -c 'echo ok')" = ok ]
+      - uses: ./.github/actions/oracle
+      # Same golden suite platforms.yml runs, against the staged binary's
+      # build output (build/bin/hellish is the very file copied above).
+      - name: Golden suite vs pinned bash 5.3.9
+        run: |
+          cmp build/bin/hellish "polish-darwin-${{ matrix.arch }}"
+          cd tests
+          ./tester > golden.log 2>&1 || {
+            sed 's/\x1b\[[0-9;]*[A-Za-z]//g' golden.log \
+              | grep -a -A12 'FAILED$' | head -200
+            tail -3 golden.log
+            exit 1
+          }
+          tail -2 golden.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: |
+            polish-darwin-${{ matrix.arch }}
+            polish-darwin-${{ matrix.arch }}.sha256
+          if-no-files-found: error
+
   binary:
     name: build binary + GitHub release
+    needs: macos
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -82,19 +203,27 @@ jobs:
             /h -c 'echo ok $((20 + 22))'
           docker run --rm -v "$PWD/polish-linux-x86_64:/h:ro" alpine:latest \
             /h -c 'echo ok $((20 + 22))'
-      # The gate before publishing: all four binary assets present and
-      # non-empty, the two binaries identical, each checksum matching.
-      - name: All four binary assets exist and agree
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          merge-multiple: true
+      # The gate before publishing: all eight binary assets present and
+      # non-empty, the two Linux binaries identical, each checksum matching.
+      - name: All eight binary assets exist and agree
         run: |
           set -eux
           for f in polish-linux-x86_64 polish-linux-x86_64.sha256 \
                    hellish-linux-x86_64 hellish-linux-x86_64.sha256 \
+                   polish-darwin-arm64 polish-darwin-arm64.sha256 \
+                   polish-darwin-x86_64 polish-darwin-x86_64.sha256 \
                    hellish-install-bundle.tar.gz; do
             [ -s "$f" ] || { echo "missing release asset: $f" >&2; exit 1; }
           done
           cmp polish-linux-x86_64 hellish-linux-x86_64
-          sha256sum -c polish-linux-x86_64.sha256 hellish-linux-x86_64.sha256
+          sha256sum -c polish-linux-x86_64.sha256 hellish-linux-x86_64.sha256 \
+            polish-darwin-arm64.sha256 polish-darwin-x86_64.sha256
       - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -102,6 +231,10 @@ jobs:
             polish-linux-x86_64.sha256
             hellish-linux-x86_64
             hellish-linux-x86_64.sha256
+            polish-darwin-arm64
+            polish-darwin-arm64.sha256
+            polish-darwin-x86_64
+            polish-darwin-x86_64.sha256
             hellish-install-bundle.tar.gz
           fail_on_unmatched_files: true
           generate_release_notes: true
@@ -112,7 +245,8 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
       # ...and after: an upload that silently dropped one is caught here,
       # not by the first updater that 404s on it.
-      - name: The published release carries all four binary assets
+      - name: The published release carries all eight binary assets
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -121,7 +255,9 @@ jobs:
             --json assets --jq '.assets[].name')"
           printf '%s\n' "$names"
           for f in polish-linux-x86_64 polish-linux-x86_64.sha256 \
-                   hellish-linux-x86_64 hellish-linux-x86_64.sha256; do
+                   hellish-linux-x86_64 hellish-linux-x86_64.sha256 \
+                   polish-darwin-arm64 polish-darwin-arm64.sha256 \
+                   polish-darwin-x86_64 polish-darwin-x86_64.sha256; do
             printf '%s\n' "$names" | grep -qxF "$f" \
               || { echo "release $GITHUB_REF_NAME is missing $f" >&2; exit 1; }
           done
@@ -129,6 +265,7 @@ jobs:
   npm:
     name: publish to npm (needs NPM_TOKEN)
     needs: binary
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -177,6 +314,7 @@ jobs:
   docker:
     name: build + push image (Docker Hub, optional)
     needs: binary
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
