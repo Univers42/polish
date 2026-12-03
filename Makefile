@@ -288,6 +288,16 @@ LDLIBS  += $(EXTRA_LDLIBS)
 # allocation, which is the entire reason the debug build exists.
 ifeq ($(MODE),debug)
 SAFE ?= 1
+else ifeq ($(UNAME_S),Darwin)
+# macOS gets the system allocator in every mode, for now (issue #215).
+# ft_malloc grows its heap with sbrk(), which Apple has deprecated: under
+# -Werror the default `make OPT=1` stopped at
+#   dyn_core.c: error: 'sbrk' is deprecated
+# and where it does build, Darwin's sbrk is an emulation over a fixed 4 MB
+# region. SAFE=0 on the command line still selects ft_malloc, for whoever
+# is porting it. This default goes away when ft_malloc has a page provider
+# that does not need sbrk.
+SAFE ?= 1
 else
 SAFE ?= 0
 endif
