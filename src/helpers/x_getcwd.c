@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "shell.h"
 #include "sys.h"
 #include "libft.h"
 #include <unistd.h>
@@ -32,4 +33,18 @@ char	*x_getcwd(void)
 	dup = ft_strdup(raw);
 	free(raw);
 	return (dup);
+}
+
+/* The directory to SHOW the user: the shell's logical cwd (state->cwd, what
+   `pwd` prints and `cd` maintains), or the kernel's answer when the shell
+   does not know.  Prompts called getcwd() directly and so showed the
+   physical path: on macOS, where /tmp, /var and /etc are links into
+   /private, a prompt in a directory under $HOME=/var/folders/... printed
+   /private/var/folders/... instead of ~, where bash prints ~ (issue #374).
+   Returns false when the path is unknown or does not fit in buf. */
+bool	logical_cwd(t_shell *state, char *buf, size_t n)
+{
+	if (state && state->cwd.len && ((char *)state->cwd.ctx)[0])
+		return (ft_strlcpy(buf, (char *)state->cwd.ctx, n) < n);
+	return (getcwd(buf, n) != NULL);
 }

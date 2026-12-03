@@ -88,7 +88,7 @@ void	render_prompt(t_shell *state, t_string *ret, size_t frame,
 	p.exit_status = status;
 	p.upd = (char *)prompt_update_tag(state);
 	mascot_w = push_mascot(ret, frame, status);
-	prompt_user_and_cwd(ret, &p);
+	prompt_user_and_cwd(state, ret, &p);
 	p.vis_w += mascot_w;
 	prompt_branch(ret, &p);
 	prompt_venv(ret, &p);

@@ -43,7 +43,7 @@ void	zsh_path_abbrev(t_shell *state, char *buf)
 /* The cwd into buf, with $HOME collapsed to ~ when the escape wants it. */
 static void	zsh_path_text(t_shell *state, char *buf, size_t n, bool abbrev)
 {
-	if (!getcwd(buf, n))
+	if (!logical_cwd(state, buf, n))
 		ft_strlcpy(buf, "?", n);
 	if (abbrev)
 		zsh_path_abbrev(state, buf);

@@ -211,7 +211,7 @@ t_string	ps1_animated(t_shell *state, char *ps1);
 int			visible_width_cstr(const char *s);
 void		get_git_info(char **branch, int *dirty);
 int			*git_scan_gen(void);
-void		prompt_user_and_cwd(t_string *ret, t_prompt *p);
+void		prompt_user_and_cwd(t_shell *state, t_string *ret, t_prompt *p);
 void		prompt_branch(t_string *ret, t_prompt *p);
 void		prompt_venv(t_string *ret, t_prompt *p);
 void		prompt_time_and_pad(t_string *ret, t_prompt *p);

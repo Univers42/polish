@@ -49,14 +49,14 @@ static void	abbreviate_home(char *cwd)
    up p->cols and p->vis_w (visible width so far) for the right-side padding
    calculation done later in prompt_time_and_pad. The user and cwd segments
    themselves live in prompt_utils5.c (SSH host badge, dim-parent path). */
-void	prompt_user_and_cwd(t_string *ret, t_prompt *p)
+void	prompt_user_and_cwd(t_shell *state, t_string *ret, t_prompt *p)
 {
 	char	cwd[PATH_MAX + 1];
 
 	p->user = getenv("USER");
 	if (!p->user)
 		p->user = "user";
-	if (!getcwd(cwd, sizeof(cwd)))
+	if (!logical_cwd(state, cwd, sizeof(cwd)))
 		ft_strcpy(cwd, "~");
 	abbreviate_home(cwd);
 	p->cols = get_cols();
