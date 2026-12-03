@@ -27,6 +27,7 @@ outside and have nothing to do with each other.  Only the second was true.
 """
 import os
 import pty
+import select
 import subprocess
 import sys
 import time
@@ -58,14 +59,38 @@ def check(name, ok, detail=""):
 
 
 def drain(fd, seconds=1.2):
-    time.sleep(seconds)
-    os.set_blocking(fd, False)
-    try:
-        return os.read(fd, 65536).decode("utf8", "replace")
-    except OSError:
-        return ""
-    finally:
-        os.set_blocking(fd, True)
+    """Everything the terminal produces during `seconds`.
+
+    Collected with select() for the whole window, never with one read()
+    after a sleep. Two things made the single read wrong on macOS, where
+    this file failed three checks that bash fails in exactly the same way:
+
+      * one read() of a pty returns a single chunk, at most 1024 bytes
+        there. A coloured prompt is longer, so the rest stayed queued and
+        every later drain returned the PREVIOUS step's leftovers -- the
+        echo of a command was judged on bytes printed before it was typed.
+      * flipping the pty master to non-blocking around that read changed
+        what came back; select() on a blocking descriptor does not.
+
+    Traced with timestamps, the shell does the right thing in every case
+    here; only the reading was wrong."""
+    out = b""
+    end = time.monotonic() + seconds
+    while True:
+        left = end - time.monotonic()
+        if left <= 0:
+            break
+        ready, _, _ = select.select([fd], [], [], left)
+        if not ready:
+            break
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    return out.decode("utf8", "replace")
 
 
 def echoes_after(cmd, interrupt):

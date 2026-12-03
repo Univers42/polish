@@ -81,18 +81,23 @@ def interactive_session():
     if pid == 0:
         os.execve(SHELL, [SHELL, "--norc"], env)
         os._exit(1)
+    # Every pause READS the terminal instead of sleeping. A pty holds very
+    # little unread output (about a kilobyte on macOS): with nobody reading,
+    # the shell blocked writing its first prompt and only got to `echo CL1`
+    # after the resize below, so it truthfully printed 91/24 and this file
+    # reported a startup bug that bash "has" too when driven the same way.
     set_winsz(fd, 107, 31)
-    time.sleep(0.6)
+    out = drain(fd, time.time() + 0.6)
     os.write(fd, b'echo "CL1=[$COLUMNS/$LINES]"\r')
-    time.sleep(0.5)
+    out += drain(fd, time.time() + 0.5)
     os.write(fd, b"env | grep -c ^COLUMNS=\r")
-    time.sleep(0.5)
+    out += drain(fd, time.time() + 0.5)
     set_winsz(fd, 91, 24)
-    time.sleep(0.3)
+    out += drain(fd, time.time() + 0.3)
     os.write(fd, b'echo "CL2=[$COLUMNS/$LINES]"\r')
-    time.sleep(0.5)
+    out += drain(fd, time.time() + 0.5)
     os.write(fd, b"exit\r")
-    out = drain(fd, time.time() + 5)
+    out += drain(fd, time.time() + 5)
     try:
         os.close(fd)
     except OSError:
