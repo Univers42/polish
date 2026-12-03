@@ -11,31 +11,24 @@
 /* ************************************************************************** */
 
 #include "ai.h"
-#include <fcntl.h>
+#include "pal.h"
 #include <unistd.h>
 
 /* 1 when the machine is already busy (1-min loadavg >= 3/4 of the cores):
    background AI work (tip refresh) must not pile an inference burst on top of
    a compile or test run -- that is exactly the "commands suddenly take time
-   to output" complaint. Reads /proc/loadavg's integer part; a read failure
-   reports busy=0 so AI still works on exotic systems. */
+   to output" complaint. Uses pal_load_1min(); an unknown load reports busy=0
+   so AI still works where the system cannot say. */
 int	ai_load_high(void)
 {
-	char	buf[32];
-	int		fd;
-	ssize_t	r;
+	int		load;
 	long	cores;
 
-	fd = open("/proc/loadavg", O_RDONLY);
-	if (fd < 0)
+	load = pal_load_1min();
+	if (load < 0)
 		return (0);
-	r = read(fd, buf, sizeof(buf) - 1);
-	close(fd);
-	if (r <= 0)
-		return (0);
-	buf[r] = '\0';
 	cores = sysconf(_SC_NPROCESSORS_ONLN);
 	if (cores < 1)
 		cores = 1;
-	return (ft_atoi(buf) >= (cores * 3) / 4);
+	return (load >= (cores * 3) / 4);
 }
