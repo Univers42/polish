@@ -41,7 +41,10 @@ t_env	str_to_env(char *str)
 
 /* Bootstrap a t_vec_env from the host's envp[].  IFS is force-set here
    (not exported) so word-splitting has a sane default even if the parent
-   deliberately cleared it.  PWD is overridden with state->cwd, which
+   deliberately cleared it -- always, not only when the cwd is known: the
+   two were under one `if` once, so a shell started in a deleted directory
+   had no IFS, and a later `IFS=$saved` left it splitting on nothing
+   (issue #381).  PWD is overridden with state->cwd, which
    init_cwd only took from the parent after checking it names this
    directory -- a parent that chdir'd after setting PWD would give us a
    stale value otherwise.
@@ -73,8 +76,7 @@ t_vec_env	env_to_vec_env(t_shell *state, char **envp)
 	if (state->cwd.len)
 		env_set(&ret, env_create(ft_strdup("PWD"),
 				ft_strdup((char *)state->cwd.ctx), true));
-	if (state->cwd.len)
-		env_set(&ret, env_create(ft_strdup("IFS"),
-				ft_strdup(" \t\n"), false));
+	env_set(&ret, env_create(ft_strdup("IFS"),
+			ft_strdup(" \t\n"), false));
 	return (ret);
 }
