@@ -57,8 +57,37 @@ OFFLINE = os.environ.get("OFFLINE", "") not in ("", "0")
 FAILS = []
 SKIPPED = []
 
-OMZ = ("https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/plugins/%s")
-GIT = ("https://raw.githubusercontent.com/git/git/master/contrib/%s")
+# Every upstream is pinned to a commit, never to a branch.
+#
+# The corpus used to fetch `master`. On 2026-12-03 oh-my-zsh merged a change
+# to plugins/git (their #14068) that uses a glob qualifier on a quoted word,
+# `lines=("$cache"(Nm-1))`, which this shell does not parse yet (issue #379).
+# From that minute every CI run went red on `omz-git/loads` -- on a pull
+# request that had not touched the parser, and on main had it run. A gate
+# that can turn red without a commit of ours is not measuring our commits.
+#
+# So a bump is now a deliberate edit of these five lines: change the hash,
+# see what breaks, fix or file it. fetch() records the pin beside each cached
+# file, so a bump is downloaded again instead of being served from an older
+# copy; the file names stay put because other tests read this cache by name.
+# Caveat: pinning hides upstream drift by design. Nothing here says the
+# plugins people install today still load; only a bump proves that.
+PINS = {
+    "ohmyzsh/ohmyzsh": "53f0790157d1550feccb60febe140565c8c9f25c",
+    "git/git": "566b6997dd4710b625c0882cf10a7443bf52d183",
+    "rcaloras/bash-preexec": "5ae4758c36e8391fb3932e6ae68c283489fc813d",
+    "rupa/z": "d37a763a6a30e1b32766fecc3b8ffd6127f8a0fd",
+    "scop/bash-completion": "fef570ef93aeb2e061745866ef8eb91bbf6f6141",
+}
+RAW = "https://raw.githubusercontent.com/%s/%s/%s"
+
+
+def pinned(repo, path):
+    return RAW % (repo, PINS[repo], path)
+
+
+OMZ = pinned("ohmyzsh/ohmyzsh", "plugins/%s")
+GIT = pinned("git/git", "contrib/%s")
 
 # name, url, expectation, note
 #
@@ -90,11 +119,9 @@ CORPUS = [
     # whole reason each row declares one.
     ("git-completion", GIT % "completion/git-completion.bash", "loads",
      100, ""),
-    ("bash-preexec",
-     "https://raw.githubusercontent.com/rcaloras/bash-preexec/master/"
-     "bash-preexec.sh", "loads", 15, ""),
-    ("z", "https://raw.githubusercontent.com/rupa/z/master/z.sh", "loads", 1,
-     ""),
+    ("bash-preexec", pinned("rcaloras/bash-preexec", "bash-preexec.sh"),
+     "loads", 15, ""),
+    ("z", pinned("rupa/z", "z.sh"), "loads", 1, ""),
     # The row that HELD progcomp's default down, promoted to `loads` by
     # issue #105. The blocker was architectural: exec_string lexed a whole
     # sourced file before executing any of it, so `shopt -s extglob` on
@@ -106,9 +133,8 @@ CORPUS = [
     # main input driver, so options, aliases and dialect changes take
     # effect for later lines of the same sourced file. progcomp's default
     # (incs/shell.h) can be revisited now that this loads.
-    ("bash-completion",
-     "https://raw.githubusercontent.com/scop/bash-completion/main/"
-     "bash_completion", "loads", 80, ""),
+    ("bash-completion", pinned("scop/bash-completion", "bash_completion"),
+     "loads", 80, ""),
 ]
 
 
@@ -146,7 +172,13 @@ def fetch(name, url):
     told us anything about the shell."""
     ext = ".zsh" if url.endswith(".zsh") else os.path.splitext(url)[1]
     path = os.path.join(CACHE, name + (ext or ".sh"))
-    if os.path.exists(path) and os.path.getsize(path) > 0:
+    stamp = path + ".pin"
+    pin = url.split("/")[5]
+    held = ""
+    if os.path.exists(stamp):
+        with open(stamp) as f:
+            held = f.read().strip()
+    if held == pin and os.path.exists(path) and os.path.getsize(path) > 0:
         return path
     if OFFLINE:
         return None
@@ -158,6 +190,8 @@ def fetch(name, url):
             return None
         with open(path, "wb") as f:
             f.write(data)
+        with open(stamp, "w") as f:
+            f.write(pin + "\n")
         return path
     except (urllib.error.URLError, OSError, ValueError):
         return None
