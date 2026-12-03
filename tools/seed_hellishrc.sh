@@ -33,7 +33,14 @@
 #   tools/seed_hellishrc.sh --example FILE       use FILE as the template
 #   tools/seed_hellishrc.sh --path-dir DIR       ...and keep DIR on PATH
 #   tools/seed_hellishrc.sh --bin PATH           the binary that will read it
-#   tools/seed_hellishrc.sh --strip-path         drop the managed blocks again
+#   tools/seed_hellishrc.sh --strip-path         drop the PATH block again
+#   tools/seed_hellishrc.sh --strip-all          drop the PATH and Homebrew blocks
+#
+# Two strip flags because two installs share this rc. `make user-uninstall`
+# undoes the user install, which owns only the PATH block; stripping the
+# Homebrew block there too took the Homebrew environment away from a
+# `make my_shell` login shell installed beside it. `make my-shell-uninstall`
+# (register_shell.sh) removes the login shell and so passes --strip-all.
 #
 # On macOS, when a Homebrew install is found, a second managed block carries
 # the Homebrew environment (see write_homebrew_block). Test-only overrides:
@@ -52,6 +59,7 @@ EXAMPLE="$REPO_ROOT/hellishrc.example"
 PATH_DIR=""
 BIN=""
 STRIP_PATH=0
+STRIP_ALL=0
 
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -60,6 +68,7 @@ while [ $# -gt 0 ]; do
 	--path-dir) PATH_DIR="${2:-}"; shift 2 ;;
 	--bin) BIN="${2:-}"; shift 2 ;;
 	--strip-path) STRIP_PATH=1; shift ;;
+	--strip-all) STRIP_ALL=1; shift ;;
 	-h|--help) sed -n '3,47p' "$0"; exit 0 ;;
 	*) echo "seed_hellishrc: unknown argument: $1" >&2; exit 2 ;;
 	esac
@@ -513,8 +522,13 @@ remove_blocks() {
 		"$LEGACY_BREW_BEGIN" "$LEGACY_BREW_END"
 }
 
-if [ "$STRIP_PATH" = "1" ]; then
+if [ "$STRIP_ALL" = "1" ]; then
 	remove_blocks || exit 1
+	exit 0
+fi
+if [ "$STRIP_PATH" = "1" ]; then
+	remove_block PATH "$PATH_BEGIN" "$PATH_END" \
+		"$LEGACY_PATH_BEGIN" "$LEGACY_PATH_END" || exit 1
 	exit 0
 fi
 

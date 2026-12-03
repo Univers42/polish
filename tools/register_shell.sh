@@ -691,7 +691,7 @@ uninstall() {
 	# install that wrote them. Failure is not worth stopping over.
 	_seed="$(dirname "$0")/seed_hellishrc.sh"
 	if [ "$DRY_RUN" != "1" ] && [ -n "${HOME:-}" ] && [ -f "$_seed" ]; then
-		sh "$_seed" --strip-path >&2 || true
+		sh "$_seed" --strip-all >&2 || true
 	fi
 
 	# --dry-run covers this too: it promises to change nothing, and these are
