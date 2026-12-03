@@ -132,7 +132,18 @@ endif
 
 # Debug / sanitize flags
 DEBFLAGS    := -g3 -ggdb -O0
-SANFLAGS    := -fsanitize=address,leak
+# The leak half is probed, not assumed: Apple clang has no LeakSanitizer
+# runtime for arm64 and rejects the flag outright ("unsupported option
+# '-fsanitize=leak' for target 'arm64-apple-darwin'"), which used to take
+# the whole default build down with it (issue #214). Asking the compiler
+# keeps this about the capability instead of the OS -- an LLVM clang on the
+# same Mac may well support it. Recursive on purpose: only the debug branch
+# below expands it, so release builds never pay for the probe.
+comma       := ,
+SAN_PROBE   = $(shell echo 'int main(void){return 0;}' | $(CC) \
+	-fsanitize=$(1) -x c - -o /dev/null 2>/dev/null && echo 1)
+SANFLAGS     = $(if $(call SAN_PROBE,address$(comma)leak),\
+	-fsanitize=address$(comma)leak,-fsanitize=address)
 
 # Optimized-but-debuggable. -O2 rather than -O3 and no LTO, both so the code
 # a debugger shows you still resembles the code you wrote. -DNDEBUG matches

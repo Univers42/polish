@@ -127,6 +127,27 @@ now closed:
    by hand instead; one stable ABI symbol is cheaper to declare than an
    enum namespace is to negotiate. Gated in the same test file.
 
+4. **`-fsanitize=leak` does not exist in Apple clang on arm64.** The
+   default build is `MODE=debug` with `-fsanitize=address,leak`, and Apple's
+   driver refuses the flag (`unsupported option '-fsanitize=leak' for
+   target 'arm64-apple-darwin'`), so `make all`, `make test` and
+   `make pty-test` built nothing on an Apple Silicon Mac. The CI rung never
+   saw it: it builds `OPT=1`, which has no sanitizer. The Makefile now asks
+   the compiler and falls back to `-fsanitize=address`
+   (`tests/sanitizer_flags_test.py`).
+
+   The fallback build has **no leak checking**: Apple's ASan runtime aborts
+   on `ASAN_OPTIONS=detect_leaks=1` with `detect_leaks is not supported on
+   this platform`. Homebrew's LLVM clang does ship LSan for arm64, so the
+   leak-checked debug build on a Mac is:
+
+   ```sh
+   make re CC="$(brew --prefix llvm)/bin/clang"
+   ```
+
+   Measured on macOS 27.2 arm64, Apple clang 21.0.0 and Homebrew clang
+   23.1.6.
+
 Do not flip `continue-on-error` off until a full run is green on a real
 runner. A red required check that everyone learns to ignore is worse than
 an informational one.
