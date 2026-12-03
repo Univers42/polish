@@ -82,6 +82,11 @@ jobs:
           name=polish-darwin-${{ matrix.arch }}
           cp build/bin/hellish "$name"
           file "$name"
+          # The linker signs ad hoc only for arm64; an x86_64 link comes out
+          # unsigned (first run: "code object is not signed at all"). Sign
+          # both explicitly, BEFORE hashing, so the published .sha256 is the
+          # hash of the signed file the installer verifies.
+          codesign --force --sign - "$name"
           # Two spaces, "HASH  NAME": the format install.sh and the updater
           # parse, identical to the Linux .sha256 files.
           shasum -a 256 "$name" > "$name.sha256"
