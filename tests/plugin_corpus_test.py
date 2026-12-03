@@ -154,7 +154,9 @@ CORPUS = [
 # returned, not what version of it the machine has.
 EXERCISE = {
     "omz-colored-man": ("man",
-                        "PAGER=cat MANPAGER=cat man --version 2>&1",
+                        # -w, not --version: BSD man (macOS) has no
+                        # --version and exits 1 on it.
+                        "PAGER=cat MANPAGER=cat man -w man 2>&1",
                         "man"),
 }
 

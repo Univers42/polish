@@ -228,8 +228,10 @@ IDIOM = ('e=(); e+=( PAGER="${PAGER:-less}" ); e+=( GROFF_NO_SGR=1 )\n'
 # machine lacks is skipped, by name.
 PLUGIN_SMOKE = {
     "omz-colored-man-pages": [
-        ("man --version", "man",
-         "man --version 2>&1", b"man"),
+        # `man -w man`, not `man --version`: only GNU man-db has the
+        # latter; BSD man (macOS) answers "illegal option" and exits 1.
+        ("man -w man", "man",
+         "man -w man 2>&1", b"man"),
     ],
 }
 

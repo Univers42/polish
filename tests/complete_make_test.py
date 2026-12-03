@@ -215,6 +215,16 @@ def fixture(files, setup=None):
     return d
 
 
+def folds_case():
+    """True on a case-insensitive volume (the macOS default): a file
+    created as "probe" also answers to "PROBE"."""
+    d = tempfile.mkdtemp(prefix="hellish_mk_case_")
+    TMP.append(d)
+    with open(os.path.join(d, "probe"), "w"):
+        pass
+    return os.path.exists(os.path.join(d, "PROBE"))
+
+
 def lst(files, typed, setup=None):
     """The listing after `typed` + TAB TAB, in a fresh directory."""
     d = fixture(files, setup)
@@ -278,7 +288,12 @@ def cases():
     check("3 GNUmakefile beats makefile beats Makefile",
           lst(files, b"make ") == {"g_a", "g_b"})
     del files["GNUmakefile"]
-    check("3 makefile beats Makefile", lst(files, b"make ") == {"l_a", "l_b"})
+    if folds_case():
+        print("SKIP 3 makefile beats Makefile: this volume ignores case, "
+              "so the two names are one file and there is no order to test")
+    else:
+        check("3 makefile beats Makefile",
+              lst(files, b"make ") == {"l_a", "l_b"})
     del files["makefile"]
     check("3 Makefile alone", lst(files, b"make ") == {"u_a", "u_b"})
 
