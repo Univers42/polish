@@ -180,7 +180,9 @@ def eqsub_cases(d):
     for name, script, want in [
             ("reads-back", 'cat =(echo hi)', b"hi\n"),
             ("empty-command", 'cat =(:)', b""),
-            ("as-an-argument", 'wc -l < =(printf "a\\nb\\n")', b"2\n"),
+            # grep -c, not `wc -l <`: BSD wc pads its count ("       2"),
+            # and a redirect was never "as an argument" in the first place.
+            ("as-an-argument", 'grep -c "" =(printf "a\\nb\\n")', b"2\n"),
             ("is-a-real-file", 'f=$(echo =(echo x)); [ -f "$f" ] '
              '&& echo yes || echo no', b"yes\n"),
             ("is-seekable", 'f=$(echo =(echo abc)); cat "$f"; cat "$f"',
