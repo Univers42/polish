@@ -56,7 +56,14 @@ int	builtin_emulate(t_shell *state, t_vec argv)
 }
 
 /* Look one autoloadable function up along $fpath / $FPATH.  Returns an owned
-   path, or NULL when nothing there defines it. */
+   path, or NULL when nothing there defines it.
+     A name this shell implements natively is never looked up (issue #372).
+   macOS ships zsh with its function library and exports FPATH pointing at
+   it, so `autoload -Uz add-zsh-hook` found /usr/share/zsh/5.9/functions/
+   add-zsh-hook, sourced real zsh code this shell cannot parse ("integer:
+   command not found"), and left a broken function shadowing the builtin.
+   No Linux CI runner has that directory, which is how six interactive tests
+   failed only on a Mac. */
 static char	*fpath_find(t_shell *state, const char *name)
 {
 	char	*dirs;
@@ -67,7 +74,7 @@ static char	*fpath_find(t_shell *state, const char *name)
 	dirs = env_expand(state, "fpath");
 	if (!dirs || !*dirs)
 		dirs = env_expand(state, "FPATH");
-	if (!dirs || !*dirs)
+	if (!dirs || !*dirs || type_is_builtin(state, name))
 		return (NULL);
 	parts = ft_split(dirs, ':');
 	if (!parts)
