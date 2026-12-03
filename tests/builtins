@@ -371,3 +371,6 @@ builtin; echo st=$?
 builtin nosuchbuiltin; echo st=$?
 echo() { printf "func\n"; }; echo x; builtin echo x
 builtin builtin echo deep
+umask 7777; umask; umask -p; umask -S
+umask 1022; umask; umask 0022; umask
+umask 4000; umask u=rwx,g=rx,o=rx; umask

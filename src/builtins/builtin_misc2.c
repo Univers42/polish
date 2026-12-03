@@ -80,13 +80,16 @@ int	umask_opts(char **av, size_t len, int *idx)
 }
 
 /* No-operand display: -S wins (symbolic, -p aware), plain -p prints the
-   eval-able "umask 0022", and the default is the bare 4-digit octal. */
+   eval-able "umask 0022", and the default is the bare 4-digit octal.  All
+   four digits come from the mask: Linux drops everything above 0777 in the
+   kernel, so the first digit is always 0 there, but Darwin keeps the bits
+   and bash prints them (`umask 7777; umask` says 7777 on macOS, #366). */
 int	umask_report(mode_t m, int flags)
 {
 	if (flags & 1)
 		return (umask_symbolic(flags));
 	if (flags & 2)
 		ft_printf("umask ");
-	return (ft_printf("0%c%c%c\n", '0' + ((m >> 6) & 7),
-			'0' + ((m >> 3) & 7), '0' + (m & 7)), 0);
+	return (ft_printf("%c%c%c%c\n", '0' + ((m >> 9) & 7),
+			'0' + ((m >> 6) & 7), '0' + ((m >> 3) & 7), '0' + (m & 7)), 0);
 }
