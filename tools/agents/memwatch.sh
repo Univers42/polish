@@ -60,6 +60,7 @@ level() {
 
 check() {
 	s=$(sample) || { echo "memwatch UNKNOWN: no memory source on this OS"; return 3; }
+	# shellcheck disable=SC2086 # sample prints two words on purpose
 	set -- $s
 	l=$(level "$1" "$2")
 	echo "memwatch $l: free=$1% swap_used=$2MB"
