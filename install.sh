@@ -5,7 +5,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/Univers42/polish/main/install.sh | sh
 #
 # What it does, in order:
-#   1. downloads the latest static release binary and verifies its sha256;
+#   1. downloads the latest release binary (Linux x86_64, macOS arm64/x86_64)
+#      and verifies its sha256 (sha256sum, or shasum on macOS);
 #   2. detects whether you can use sudo, and routes to the right install:
 #        with sudo    -> /usr/bin/polish + /etc/shells + chsh
 #                        (exactly `make my_shell`, via tools/register_shell.sh)
@@ -44,6 +45,10 @@
 #                            (default https://github.com/Univers42/polish/releases)
 #   POLISH_RAW_BASE          base URL for raw-file fallback
 #   POLISH_PLUGINS_SRC       git URL, tarball URL or local dir for the framework
+#   POLISH_UNAME_S/_M, POLISH_PROC_TRANSLATED, POLISH_ASSET_ONLY=1
+#                            TEST ONLY: fake the platform probes / print the
+#                            chosen asset names and exit
+#                            (tests/install_macos_test.py)
 #
 # From a source checkout this script uses the local files and, if present, the
 # locally built binary -- so `sh install.sh` in the repo works offline.
@@ -101,7 +106,7 @@ while [ $# -gt 0 ]; do
 	--zshrc) ZSHRC="yes" ;;
 	--no-zshrc) ZSHRC="no" ;;
 	--uninstall) ACTION="uninstall" ;;
-	-h|--help) sed -n '2,56p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+	-h|--help) sed -n '2,61p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*) die "unknown argument '$1' (try --help)" ;;
 	esac
 	shift
@@ -200,6 +205,71 @@ same_file() {
 	[ -n "$_sf" ] && [ "$_sf" = "$(readlink -f "$2" 2>/dev/null)" ]
 }
 
+# sha_check -> verify "HASH  NAME" lines from stdin, or return 127 when no
+# hash tool exists. macOS has shasum (perl) but no sha256sum; both read the
+# same two-space format.
+sha_check() {
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum -c -
+	elif command -v shasum >/dev/null 2>&1; then
+		shasum -a 256 -c -
+	else
+		return 127
+	fi
+}
+have_sha_tool() {
+	command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1
+}
+
+# pick_assets -> sets ASSET/LEGACY_ASSET for this platform, or warns and
+# fails. POLISH_UNAME_S/POLISH_UNAME_M/POLISH_PROC_TRANSLATED override the
+# probes and exist for tests only (tests/install_macos_test.py);
+# POLISH_ASSET_ONLY=1 prints the pick and exits. Rosetta: an x86_64 sh on
+# Apple silicon reports x86_64 but runs arm64 fine, and the arm64 build is
+# the one that should land there.
+# Caveat: sysctl.proc_translated is absent on Intel Macs and old releases;
+# a missing key reads as "not translated".
+pick_assets() {
+	_os="${POLISH_UNAME_S:-$(uname -s)}"
+	_arch="${POLISH_UNAME_M:-$(uname -m)}"
+	case "$_os/$_arch" in
+	Linux/x86_64) ;;
+	Darwin/arm64) ASSET="polish-darwin-arm64"; LEGACY_ASSET="" ;;
+	Darwin/x86_64)
+		_tr="${POLISH_PROC_TRANSLATED:-$(sysctl -n sysctl.proc_translated 2>/dev/null || true)}"
+		if [ "$_tr" = "1" ]; then ASSET="polish-darwin-arm64"
+		else ASSET="polish-darwin-x86_64"; fi
+		LEGACY_ASSET="" ;;
+	*)
+		warn "no prebuilt binary for $_os/$_arch yet -- build from source:"
+		warn "  git -c http.version=HTTP/1.1 clone --recursive https://github.com/$REPO"
+		warn "  cd polish && make OPT=1 all"
+		return 1 ;;
+	esac
+	if [ "${POLISH_ASSET_ONLY:-}" = "1" ]; then
+		echo "$ASSET $LEGACY_ASSET"
+		exit 0
+	fi
+}
+
+# macos_vet FILE ASSET: a curl download carries no quarantine flag, but a
+# browser- or AirDrop-fetched one does and Gatekeeper then blocks it; strip
+# it. An arm64 binary must also carry a valid (ad-hoc is enough) signature or
+# the kernel kills it on exec, so refuse early with a reason.
+macos_vet() {
+	case "$2" in polish-darwin-*) ;; *) return 0 ;; esac
+	if command -v xattr >/dev/null 2>&1 \
+		&& xattr -p com.apple.quarantine "$1" >/dev/null 2>&1; then
+		xattr -d com.apple.quarantine "$1" 2>/dev/null \
+			|| die "could not clear the quarantine flag on the download"
+		say "cleared the macOS quarantine flag"
+	fi
+	[ "$2" = "polish-darwin-arm64" ] || return 0
+	command -v codesign >/dev/null 2>&1 || return 0
+	codesign --verify "$1" >/dev/null 2>&1 \
+		|| die "the arm64 binary has no valid code signature (codesign --verify failed) -- refusing to install"
+}
+
 SRC_ROOT=""
 BIN=""
 if [ -n "$HERE" ] && [ -f "$HERE/Makefile" ] && [ -x "$HERE/tools/register_shell.sh" ]; then
@@ -227,35 +297,30 @@ fi
 WORK="$(mktemp -d)"
 
 if [ -z "$BIN" ]; then
-	OS="$(uname -s)"; ARCH="$(uname -m)"
-	if [ "$OS" != "Linux" ] || [ "$ARCH" != "x86_64" ]; then
-		warn "no prebuilt binary for $OS/$ARCH yet -- build from source:"
-		warn "  git -c http.version=HTTP/1.1 clone --recursive https://github.com/$REPO"
-		warn "  cd polish && make OPT=1 all"
-		exit 1
-	fi
+	pick_assets || exit 1
 	if [ -n "$VERSION" ]; then DL="$RELEASE_BASE/download/$VERSION"
 	else DL="$RELEASE_BASE/latest/download"; fi
 	say "downloading ${VERSION:-the latest release}..."
 	# The checksum fetched is the one published for the asset that came
 	# down, never the other name's.
 	_got=""
-	for _a in "$ASSET" "$LEGACY_ASSET"; do
+	for _a in $ASSET $LEGACY_ASSET; do
 		if fetch "$DL/$_a" "$WORK/shell.bin" 2>/dev/null; then
 			_got="$_a"
 			break
 		fi
 	done
-	[ -n "$_got" ] || die "download failed: $DL/$ASSET (and $LEGACY_ASSET)"
-	command -v sha256sum >/dev/null 2>&1 \
-		|| die "sha256sum is required to verify the release -- refusing to install"
+	[ -n "$_got" ] || die "download failed: $DL/$ASSET ${LEGACY_ASSET:+(and $LEGACY_ASSET)}"
+	have_sha_tool \
+		|| die "sha256sum or shasum is required to verify the release -- refusing to install"
 	fetch "$DL/$_got.sha256" "$WORK/shell.bin.sha256" 2>/dev/null \
 		|| die "could not fetch .sha256 checksum file -- refusing to install"
 	( cd "$WORK" && sed "s/ .*/  shell.bin/" shell.bin.sha256 \
-		| sha256sum -c - >/dev/null 2>&1 ) \
+		| sha_check >/dev/null 2>&1 ) \
 		|| die "sha256 verification FAILED -- refusing to install"
 	say "sha256 verified ($_got)"
 	chmod +x "$WORK/shell.bin"
+	macos_vet "$WORK/shell.bin" "$_got"
 	BIN="$WORK/shell.bin"
 fi
 if [ -n "$SRC_ROOT" ]; then
@@ -413,6 +478,11 @@ login_shell_name() {
 	_ls=""
 	if command -v getent >/dev/null 2>&1; then
 		_ls="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)"
+	fi
+	# macOS has no getent: accounts live in Directory Services.
+	if [ -z "$_ls" ] && command -v dscl >/dev/null 2>&1; then
+		_ls="$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null \
+			| awk '{ print $2 }')"
 	fi
 	[ -n "$_ls" ] || _ls="${SHELL:-/bin/sh}"
 	basename "$_ls"
