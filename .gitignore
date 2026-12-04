@@ -48,3 +48,8 @@ site/
 
 # worker-agent runs (tools/agents/dispatch.sh) and the knowledge-base cache
 .cache/
+
+# Compiled test helpers are built from source (loop.c, claptrap.c), never committed.
+tests/lab/a.out
+tests/loop.out
+tests/test_files/loop
