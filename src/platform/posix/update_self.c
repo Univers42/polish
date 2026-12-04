@@ -69,7 +69,7 @@ static int	confirm_elevation(const char *target)
    from its own open inode. So the update cannot corrupt the session the
    user is typing into -- it takes effect the next time a hellish starts,
    which is why we report that instead of restarting anything. */
-int	update_selfupdate(t_origin o, const char *tag)
+int	update_selfupdate(t_origin o, const char *tag, const char *scratch)
 {
 	char	target[1024];
 	int		sudo;
@@ -84,7 +84,7 @@ int	update_selfupdate(t_origin o, const char *tag)
 	if (sudo && !confirm_elevation(target))
 		return (ft_eprintf("polish: update cancelled\n"), 1);
 	ft_eprintf("polish: installing %s into %s…\n", tag, target);
-	rc = update_apply(tag, target, sudo);
+	rc = update_apply(tag, target, sudo, scratch);
 	if (rc != 0)
 		return (ft_eprintf("polish: update failed — %s\n"
 				"  the installed binary is unchanged.\n"

@@ -54,7 +54,6 @@ static void	remember(const char *latest)
    that simply returns. */
 static int	offer(t_shell *state, const char *latest, t_origin o, char *repo)
 {
-	(void)state;
 	ft_printf("\n  \033[1;38;5;203m[Update]\033[0m install %s now"
 		"      \033[2m[Later]\033[0m keep %s\n", latest, HELLISH_VERSION);
 	ft_printf("  installed via \033[1m%s\033[0m\n", origin_label(o));
@@ -62,7 +61,7 @@ static int	offer(t_shell *state, const char *latest, t_origin o, char *repo)
 	if (!confirm_update())
 		return (ft_printf("\n"), 0);
 	ft_printf("\n");
-	return (update_interactive(o, repo, latest));
+	return (update_interactive(o, repo, latest, tmp_dir(state)));
 }
 
 /* Live-check the release source and report. The three fetch outcomes get

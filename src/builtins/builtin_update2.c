@@ -51,7 +51,6 @@ int	update_now(t_shell *state, t_origin origin, char *repo)
 	char	latest[64];
 	int		got;
 
-	(void)state;
 	got = fetch_latest_tag(latest, sizeof(latest));
 	if (got == 0)
 		return (ft_eprintf("polish: could not reach the release source "
@@ -64,5 +63,6 @@ int	update_now(t_shell *state, t_origin origin, char *repo)
 				HELLISH_VERSION), 0);
 	if (update_warn_stale_session(latest))
 		return (0);
-	return (update_interactive(origin, repo, latest));
+	return (update_interactive(origin, repo, latest,
+			tmp_dir(state)));
 }

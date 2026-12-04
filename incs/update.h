@@ -81,8 +81,11 @@ const char	*origin_label(t_origin o);
 /* The shell command that upgrades this origin, written into out. */
 void		origin_command(t_origin o, const char *repo, char *out, size_t n);
 
-/* Run the origin's upgrade command (or print guidance for docker). */
-int			run_origin_update(t_origin o, const char *repo, const char *tag);
+/* Run the origin's upgrade command (or print guidance for docker).
+   `scratch` is tmp_dir(state), for the staging file of an elevated
+   binary install. */
+int			run_origin_update(t_origin o, const char *repo, const char *tag,
+				const char *scratch);
 
 /* One-line "an update is waiting" notice, emitted between commands so it
    can never land in the middle of a line the user is typing. Once per
@@ -112,7 +115,7 @@ int			installed_version(char *out, size_t n);
 int			update_warn_stale_session(const char *latest);
 
 /* Replace this machine's hellish binary with release `tag` in place. */
-int			update_selfupdate(t_origin o, const char *tag);
+int			update_selfupdate(t_origin o, const char *tag, const char *scratch);
 
 /* Compare two dotted versions ("2.1.0", optionally "v"-prefixed).
    Returns >0 if a is newer than b, 0 if equal, <0 if older. */
@@ -144,7 +147,8 @@ void		run_bg_update_check(void);
    3 checksum rejected, 4 binary would not run, 5 replacement failed,
    6 the replacement did not take effect);
    on every failure the installed binary is left untouched. */
-int			update_apply(const char *tag, const char *target, int sudo);
+int			update_apply(const char *tag, const char *target, int sudo,
+				const char *scratch);
 
 /* Seconds since the last successful check; -1 when none has ever run. */
 long		update_last_check_age(void);

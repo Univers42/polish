@@ -113,7 +113,8 @@ void	origin_command(t_origin o, const char *repo, char *out, size_t n)
    verifies and atomically replaces it. The exit status is the command's
    real status; it used to be a hardcoded 0, so a failed upgrade reported
    success. */
-int	run_origin_update(t_origin o, const char *repo, const char *tag)
+int	run_origin_update(t_origin o, const char *repo, const char *tag,
+		const char *scratch)
 {
 	char		cmd[1024];
 	char *const	av[] = {"sh", "-c", cmd, NULL};
@@ -121,7 +122,7 @@ int	run_origin_update(t_origin o, const char *repo, const char *tag)
 	int			st;
 
 	if (o == ORIGIN_BINARY || o == ORIGIN_BINARY_SYSTEM)
-		return (update_selfupdate(o, tag));
+		return (update_selfupdate(o, tag, scratch));
 	origin_command(o, repo, cmd, sizeof(cmd));
 	if (o == ORIGIN_DOCKER)
 		return ((void)ft_printf("polish: run this on the host:\n  %s\n",

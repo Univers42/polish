@@ -16,23 +16,27 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <fcntl.h>
+
+/* The curl --proto value for `url`: https only, except a loopback test
+   server (HELLISH_UPDATE_API in the update tests). */
+static const char	*url_proto(const char *url)
+{
+	if (ft_strncmp(url, "http://127.0.0.1", 16) == 0
+		|| ft_strncmp(url, "http://localhost", 16) == 0)
+		return ("=http");
+	return ("=https");
+}
 
 int	update_download(const char *url, const char *dest, long min)
 {
 	char		out[64];
-	const char	*proto;
 	char		*argv[10];
 	struct stat	st;
 
-	proto = "=https";
-	if (ft_strncmp(url, "http://127.0.0.1", 16) == 0
-		|| ft_strncmp(url, "http://localhost", 16) == 0)
-		proto = "=http";
 	argv[0] = "curl";
 	argv[1] = "-fsSL";
 	argv[2] = "--proto";
-	argv[3] = (char *)proto;
+	argv[3] = (char *)url_proto(url);
 	argv[4] = "--max-time";
 	argv[5] = "60";
 	argv[6] = "-o";
@@ -44,27 +48,6 @@ int	update_download(const char *url, const char *dest, long min)
 	if (stat(dest, &st) != 0 || st.st_size < min)
 		return (0);
 	return (1);
-}
-
-static int	first_field(const char *path, char *out, size_t n)
-{
-	int		fd;
-	ssize_t	r;
-	size_t	i;
-
-	fd = open(path, O_RDONLY);
-	if (fd < 0)
-		return (0);
-	r = read(fd, out, n - 1);
-	close(fd);
-	if (r <= 0)
-		return (0);
-	out[r] = '\0';
-	i = 0;
-	while (out[i] && out[i] != ' ' && out[i] != '\t' && out[i] != '\n')
-		i++;
-	out[i] = '\0';
-	return (i == 64);
 }
 
 static int	sha256_of(const char *path, char *out, size_t n)
@@ -89,25 +72,40 @@ static int	sha256_of(const char *path, char *out, size_t n)
 	return (i == 64);
 }
 
-/* Download the published checksum into a private scratch file and read
-   the hash out of it. The file is made by mkostemp in the vetted TMPDIR
-   (bash's rule): the former `<file>.sha256` sidecar had a predictable
-   name next to the binary, so a planted symlink there redirected curl's
-   write. Every path out unlinks it; the hash lives on in `want`. */
+/* Download the published checksum straight into memory and read the hash
+   out of it: no scratch file means no $TMPDIR to resolve, no predictable
+   name, and nothing to unlink on any path out. Same transport rules as
+   update_download (https only; plain http just for a loopback test
+   server).
+   Caveat: reads at most sizeof(buf) - 1 bytes; a .sha256 longer than that
+   is truncated, which only matters if the hash is not the first field. */
 static int	fetch_want(const char *url, char *want, size_t n)
 {
-	char	sumfile[1024];
-	int		fd;
-	int		ok;
+	char	buf[256];
+	char	*argv[10];
+	size_t	i;
 
-	fd = tmp_mkstemp(tmp_dir_valid(getenv("TMPDIR")), sumfile,
-			sizeof(sumfile), BRAND_NAME "-sum-XXXXXX");
-	if (fd < 0)
+	argv[0] = "curl";
+	argv[1] = "-fsSL";
+	argv[2] = "--proto";
+	argv[3] = (char *)url_proto(url);
+	argv[4] = "--max-time";
+	argv[5] = "60";
+	argv[6] = "-o";
+	argv[7] = "-";
+	argv[8] = (char *)url;
+	argv[9] = NULL;
+	if (update_capture(argv, buf, sizeof(buf)) <= 0)
 		return (0);
-	close(fd);
-	ok = update_download(url, sumfile, 32) && first_field(sumfile, want, n);
-	unlink(sumfile);
-	return (ok);
+	i = 0;
+	while (buf[i] && buf[i] != ' ' && buf[i] != '\t' && buf[i] != '\n'
+		&& i + 1 < n)
+	{
+		want[i] = buf[i];
+		i++;
+	}
+	want[i] = '\0';
+	return (i == 64);
 }
 
 int	update_verify_sha(const char *tag, const char *asset, const char *file)
