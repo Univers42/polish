@@ -86,6 +86,23 @@ def test_fc(base, priv):
           and os.listdir(priv) == [], repr(os.listdir(priv)))
 
 
+def test_long_tmpdir():
+    """A TMPDIR longer than PATH_MAX is refused (ENAMETOOLONG), never read
+    past the buffer: ft_strlcpy returns strlen(TMPDIR), which used to index
+    buf[len - 1] beyond it. Under the ASan build that was a crash."""
+    # Exactly PATH_MAX + 1 bytes: the stray read is then buf[PATH_MAX], the
+    # first byte of ASan's redzone. Far longer lands past it, unseen.
+    long_dir = "/" + "d" * os.pathconf("/", "PC_PATH_MAX")
+    for label, script in (("herestring", "cat <<< %s >/dev/null; echo rc=$?"
+                           % ("x" * 70000)),
+                          ("cmdsub", "v=$(printf %03000d 0); echo ${#v}")):
+        r = run(script, long_dir)
+        check("%s survives a TMPDIR longer than PATH_MAX" % label,
+              r.returncode >= 0 and "AddressSanitizer" not in r.stderr
+              and r.stdout.strip() != "", repr((r.returncode, r.stdout,
+                                                r.stderr[-300:])))
+
+
 def main():
     with tempfile.TemporaryDirectory() as base:
         priv = os.path.join(base, "private")
@@ -93,6 +110,7 @@ def main():
         test_herestring(priv)
         test_cmdsub(priv)
         test_fc(base, priv)
+    test_long_tmpdir()
     print("FAILED: " + ", ".join(FAILS) if FAILS else "all ok")
     return 1 if FAILS else 0
 

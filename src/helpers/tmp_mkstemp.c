@@ -26,7 +26,8 @@
      `name` is the file-name template ending in XXXXXX; the result is
    created O_EXCL with mode 0600 by mkstemp and its path is left in buf.
    Returns the open fd, or -1 (errno set; ENAMETOOLONG when it does not
-   fit in cap).
+   fit in cap -- checked before buf[len - 1] is read, since ft_strlcpy
+   returns strlen(dir), which a long TMPDIR puts past the buffer).
    Caveat: TMPDIR is read from the process environment, not from a shell
    variable that was assigned but never exported. */
 int	tmp_mkstemp(char *buf, size_t cap, const char *name)
@@ -38,10 +39,11 @@ int	tmp_mkstemp(char *buf, size_t cap, const char *name)
 	if (!dir || !*dir)
 		dir = TMP_DIR;
 	len = ft_strlcpy(buf, dir, cap);
-	if (len && buf[len - 1] != '/' && len + 1 < cap)
-		len = ft_strlcat(buf, "/", cap);
-	len = ft_strlcat(buf, name, cap);
 	if (len >= cap)
+		return (errno = ENAMETOOLONG, -1);
+	if (len && buf[len - 1] != '/')
+		len = ft_strlcat(buf, "/", cap);
+	if (len >= cap || ft_strlcat(buf, name, cap) >= cap)
 		return (errno = ENAMETOOLONG, -1);
 	return (mkstemp(buf));
 }
