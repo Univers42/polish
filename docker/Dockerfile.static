@@ -62,3 +62,6 @@ RUN set -eux; \
 # Scratch stage so `docker build --output` writes ONLY the binary to the host.
 FROM scratch AS export
 COPY --from=build /hellish/build/bin/polish /polish
+# S6471: nothing runs in this stage; a numeric non-root USER is all scratch
+# allows (it has no /etc/passwd).
+USER 65532:65532
