@@ -29,8 +29,11 @@
    Deliberate divergence: bash USES a relative, writable $TMPDIR. We
    reject it as hardening, because a relative scratch dir changes meaning
    with every `cd` and would let a script's cwd pick where files land.
+   Also not honoured: a prefix assignment (`TMPDIR=x cmd <<EOF`, `<<<`),
+   which bash does honour; heredocs are read ahead and materialised
+   before the command's own assignments exist.
    Caveat: checked at call time; the directory can still vanish or change
-   mode before mkostemp runs, which then fails normally. */
+   mode before mkstemp runs, which then fails normally. */
 const char	*tmp_dir_valid(const char *dir)
 {
 	struct stat	st;

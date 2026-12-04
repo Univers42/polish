@@ -21,9 +21,10 @@
 /* One attempt: `name` (a template ending in XXXXXX) in `dir`, O_EXCL,
    mode 0600. The descriptor stays inheritable, as before: #412 (a
    redirect on fd >= 3 is never undone in-process) must not become
-   visible to children through this change. Its path is left in buf. ENAMETOOLONG when it does not fit in cap --
-   checked before buf[len - 1] is read, since ft_strlcpy returns
-   strlen(dir), which a long dir puts past the buffer. */
+   visible to children through this change. Its path is left in buf.
+   ENAMETOOLONG when it does not fit in cap -- checked before
+   buf[len - 1] is read, since ft_strlcpy returns strlen(dir), which a
+   long dir puts past the buffer. */
 static int	mkstemp_in(const char *dir, char *buf, size_t cap,
 		const char *name)
 {
