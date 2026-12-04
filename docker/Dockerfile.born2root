@@ -75,7 +75,18 @@ RUN set -eux; \
 	chmod 755 /bin/bash; \
 	touch /tmp/bash-tripwire.log; chmod 666 /tmp/bash-tripwire.log
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
+COPY docker/ docker/
+COPY hellishrc.example hellishrc.example
+COPY install.sh install.sh
+COPY user-install.sh user-install.sh
 RUN chown -R b2r:b2r /hellish
 # hellish: built here, and installed as b2r's LOGIN shell the way a person
 # does it (make my_shell: /usr/bin, /etc/shells, chsh). dist/ may carry a

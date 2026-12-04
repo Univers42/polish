@@ -32,7 +32,14 @@ ENV PATH=/opt/bash-5.3.9/bin:$PATH
 ENV HELLISH_ORACLE=/opt/bash-5.3.9
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
 
 ARG BUILD_FLAGS="OPT=1 SAFE=1"
 RUN make fclean >/dev/null 2>&1 || true; make all ${BUILD_FLAGS}

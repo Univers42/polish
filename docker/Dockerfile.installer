@@ -56,7 +56,13 @@ RUN useradd -m -s /bin/bash maxine \
 	&& chmod 440 /etc/sudoers.d/maxine
 
 WORKDIR /hellish
-COPY . .
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
+COPY hellishrc.example hellishrc.example
+COPY install.sh install.sh
+COPY user-install.sh user-install.sh
+COPY dist/ dist/
 
 # The plugin framework, from a named build context so the test can run
 # against a local working copy before it is even pushed.
