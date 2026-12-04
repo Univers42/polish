@@ -150,15 +150,34 @@ RUN_DIR="$(mktemp -d /tmp/sh42_tester_XXXXXX)"
 # The pty runner discovers its tests for exactly this reason and says so;
 # this suite cannot discover (tests/ holds fixtures, scripts and outputs
 # next to the case files), so it fails loudly instead.
-rm -f "$RUN_DIR/queue.txt"
+# Categories whose cases race a background job against a short sleep
+# ("the job is still running 0.15 s later", "it ended within 0.3 s").
+# With 16 cases in flight those windows starve on a small runner: macOS
+# Intel CI (4 vCPU) failed job_label, cmdsub_jobs, issue13/17/18 and
+# regress_hellish on cases that pass on an idle machine, and bash and
+# polish -- run one after the other -- saw different timing, so the diff
+# compared two different races. These run after the parallel pass, two
+# cases at a time (measured: one at a time tripled the suite, 119 s ->
+# 378 s on an M-series Mac); everything else keeps -P 16. regress_hellish failed on
+# the same race in 4 of its 277 cases; those got wider windows instead
+# of sending the whole file through this pass.
+# Caveat: serial removes contention from this suite only. A runner busy
+# with something else can still miss a window; the fix then is a wider
+# window in the case, not a retry.
+SERIAL_CATEGORIES=" job_label cmdsub_jobs issue13_bg_pid issue17_signal_report issue18_job_numbers issue27_job_pgrp wait_reports "
+rm -f "$RUN_DIR/queue.txt" "$RUN_DIR/queue_serial.txt"
+: > "$RUN_DIR/queue.txt"
+: > "$RUN_DIR/queue_serial.txt"
 TOTAL_TESTS=0
 MISSING=()
 for tf in "${test_lists[@]}"; do
     if [[ -f "$tf" ]]; then
+        queue="$RUN_DIR/queue.txt"
+        [[ "$SERIAL_CATEGORIES" == *" $tf "* ]] && queue="$RUN_DIR/queue_serial.txt"
         while IFS= read -r teste || [[ -n "$teste" ]]; do
             [[ -z "$teste" ]] && continue
             ((TOTAL_TESTS++))
-            echo "$TOTAL_TESTS|||$tf|||$teste" >> "$RUN_DIR/queue.txt"
+            echo "$TOTAL_TESTS|||$tf|||$teste" >> "$queue"
         done < "$tf"
     else
         MISSING+=("$tf")
@@ -310,14 +329,19 @@ export TESTER_CASE_TIMEOUT
 ) &
 TRACKER_PID=$!
 
-# Dispatch using xargs with null terminators
-while IFS= read -r line; do
-    index="${line%%|||*}"
-    rest="${line#*|||}"
-    file="${rest%%|||*}"
-    cmd="${rest#*|||}"
-    printf "%s\0%s\0%s\0%s\0%s\0%s\0%s\0" "$index" "$file" "$cmd" "$VERBOSE" "$TEST_DIR" "$MINISHELL_PATH" "$RUN_DIR"
-done < "$RUN_DIR/queue.txt" | xargs -0 -P 16 -n 7 bash "$RUN_DIR/worker.sh"
+# dispatch QUEUE PARALLELISM: feed one queue to the workers, NUL-separated.
+dispatch() {
+    [[ -s "$1" ]] || return 0
+    while IFS= read -r line; do
+        index="${line%%|||*}"
+        rest="${line#*|||}"
+        file="${rest%%|||*}"
+        cmd="${rest#*|||}"
+        printf "%s\0%s\0%s\0%s\0%s\0%s\0%s\0" "$index" "$file" "$cmd" "$VERBOSE" "$TEST_DIR" "$MINISHELL_PATH" "$RUN_DIR"
+    done < "$1" | xargs -0 -P "$2" -n 7 bash "$RUN_DIR/worker.sh"
+}
+dispatch "$RUN_DIR/queue.txt" 16
+dispatch "$RUN_DIR/queue_serial.txt" 2
 
 wait "$TRACKER_PID" 2>/dev/null
 
