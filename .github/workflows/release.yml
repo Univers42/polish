@@ -147,7 +147,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       - name: Check the runner matches the asset name
@@ -174,7 +174,7 @@ jobs:
             docker run --rm -v "$PWD/polish-linux-aarch64:/h:ro" "$img" \
               /h -c 'echo ok $((20 + 22))'
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux-aarch64
           path: |
@@ -263,7 +263,7 @@ jobs:
         with:
           pattern: macos-*
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: linux-aarch64
       # The gate before publishing: all twelve binary assets present and
