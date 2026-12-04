@@ -28,8 +28,10 @@ int	fc_run_editor(t_shell *state, const char *editor, char *tmpf)
 	int		fd;
 
 	pid = fork();
+	if (pid < 0)
+		return (unlink(tmpf), 1);
 	if (pid == 0)
-		(execl(editor, editor, tmpf, NULL), exit(127));
+		(execl(editor, editor, tmpf, NULL), _exit(127));
 	waitpid(pid, &st, 0);
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 0)
 	{
