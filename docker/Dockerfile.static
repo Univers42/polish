@@ -26,7 +26,11 @@ RUN apk add --no-cache \
 	ncurses-dev ncurses-static
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
 
 # SAFE=1 (libc allocator) by default: the widest-compatibility combination for
 # a binary meant to be handed to strangers. Override for the custom heap:

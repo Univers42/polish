@@ -102,7 +102,13 @@ RUN set -eux; \
 	fi
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY docker/smoke.sh docker/smoke.sh
 
 # Build the optimised, libc-allocator binary -- the most portable combination
 # (no AddressSanitizer, no custom heap) so it compiles cleanly on glibc AND

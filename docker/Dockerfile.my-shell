@@ -57,7 +57,17 @@ RUN useradd -m -s /bin/bash max \
 	&& chmod 440 /etc/sudoers.d/max
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
+COPY hellishrc.example hellishrc.example
+COPY install.sh install.sh
+COPY user-install.sh user-install.sh
 RUN chown -R max:max /hellish
 
 # The test refuses to run without this. It rewrites the caller's login shell,

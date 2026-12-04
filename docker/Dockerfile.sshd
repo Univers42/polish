@@ -26,7 +26,14 @@ RUN set -eux; \
 	rm -rf /var/lib/apt/lists/*
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
 
 # Optimised, libc-allocator build: the configuration `make my_shell` installs,
 # which is the one whose login-shell behaviour this is about.

@@ -16,7 +16,14 @@ RUN set -eux; \
 	rm -rf /var/lib/apt/lists/*
 
 WORKDIR /hellish
-COPY . .
+COPY Makefile Makefile
+COPY mk/ mk/
+COPY src/ src/
+COPY incs/ incs/
+COPY vendor/ vendor/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY share/ share/
 
 # Optimised, libc-allocator binary: the most portable combination.
 RUN make fclean >/dev/null 2>&1 || true; \
