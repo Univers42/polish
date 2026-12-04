@@ -16,6 +16,9 @@ with the same one-liner as on Linux.
 | `install.sh` | The one-liner picks the Mac binary (arm64 under Rosetta), checks its sha256 with `shasum`, clears the download quarantine and reads your login shell from Directory Services. |
 | `Homebrew` | polish doesn't read `~/.zprofile`, so the installer writes `brew shellenv`'s values into a managed block in `~/.polishrc`. Uninstalling removes it. |
 
+Linux on ARM (aarch64) also gets a prebuilt static binary,
+`polish-linux-aarch64`, which the one-liner and `update` both use.
+
 `update` can't replace a macOS binary yet
 ([#222](https://github.com/Univers42/polish/issues/222)); re-run the one-liner
 to upgrade.

@@ -234,6 +234,8 @@ pick_assets() {
 	_arch="${POLISH_UNAME_M:-$(uname -m)}"
 	case "$_os/$_arch" in
 	Linux/x86_64) ;;
+	Linux/aarch64|Linux/arm64)
+		ASSET="polish-linux-aarch64"; LEGACY_ASSET="hellish-linux-aarch64" ;;
 	Darwin/arm64) ASSET="polish-darwin-arm64"; LEGACY_ASSET="" ;;
 	Darwin/x86_64)
 		_tr="${POLISH_PROC_TRANSLATED:-$(sysctl -n sysctl.proc_translated 2>/dev/null || true)}"
