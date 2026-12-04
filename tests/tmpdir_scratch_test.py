@@ -23,17 +23,11 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "helpers"))
 from ptyexpect import Tty  # noqa: E402
+from testkit import Checks, shell_path  # noqa: E402
 
-ROOT = os.path.dirname(HERE)
-SHELL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1
-                        else os.path.join(ROOT, "build", "bin", "hellish"))
-FAILS = []
-
-
-def check(name, ok, detail=""):
-    print(("ok   " if ok else "FAIL ") + name + ("" if ok else "  " + detail))
-    if not ok:
-        FAILS.append(name)
+SHELL = shell_path()
+CHECKS = Checks()
+check = CHECKS.check
 
 
 def run(script, tmpdir):
@@ -111,8 +105,7 @@ def main():
         test_cmdsub(priv)
         test_fc(base, priv)
     test_long_tmpdir()
-    print("FAILED: " + ", ".join(FAILS) if FAILS else "all ok")
-    return 1 if FAILS else 0
+    return CHECKS.finish()
 
 
 sys.exit(main())
