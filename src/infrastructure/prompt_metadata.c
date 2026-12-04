@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "prompt_private.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 
@@ -59,7 +60,12 @@ static char	*read_head_file(const char *path)
 ** is `root` -- and submodules write theirs relative (`gitdir:
 ** ../.git/modules/x`). It used to be opened as written, i.e. relative to
 ** the CWD, so the branch vanished from the prompt in any subdirectory of
-** a submodule. */
+** a submodule.
+**
+** The open is non-blocking and O_NOCTTY so a FIFO or tty named .git
+** cannot stall the prompt. A searchable-but-unreadable .git directory
+** (mode 0311) fails the open with EACCES yet is still a repository, so
+** that one case falls back to stat(). */
 bool	git_dir_for(const char *root, char *out, size_t cap)
 {
 	char		buf[PATH_MAX];
@@ -69,9 +75,10 @@ bool	git_dir_for(const char *root, char *out, size_t cap)
 
 	ft_strlcpy(out, root, cap);
 	ft_strlcat(out, "/.git", cap);
-	fd = open(out, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	fd = open(out, O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOCTTY);
 	if (fd < 0)
-		return (false);
+		return (errno == EACCES && stat(out, &st) == 0
+			&& S_ISDIR(st.st_mode));
 	if (fstat(fd, &st) == 0 && S_ISDIR(st.st_mode))
 		return (close(fd), true);
 	n = read(fd, buf, sizeof(buf) - 1);

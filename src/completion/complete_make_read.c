@@ -45,7 +45,7 @@ char	*mk_slurp(const char *path, size_t *len)
 	char		*buf;
 	size_t		cap;
 
-	fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+	fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
 	if (fd < 0)
 		return (NULL);
 	if (fstat(fd, &sb) != 0 || !S_ISREG(sb.st_mode))
