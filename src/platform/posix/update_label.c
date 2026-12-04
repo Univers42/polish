@@ -29,10 +29,22 @@ static void	append_lower(char *out, const char *src, size_t n)
 	out[len] = '\0';
 }
 
+/* Whether a release publishes a binary for this uname. Linux is answered by
+   update_asset_name; macOS arm64 and x86_64 ship from 3.5.0 but the updater
+   can't install them yet (#222), so they are listed here. */
+static int	is_published(const struct utsname *u)
+{
+	if (ft_strcmp(u->sysname, "Darwin") != 0)
+		return (0);
+	return (ft_strcmp(u->machine, "arm64") == 0
+		|| ft_strcmp(u->machine, "x86_64") == 0);
+}
+
 /* The platform this binary runs on, for `--version`. Equal to the updater's
-   asset name when one is published, so Linux x86_64/aarch64 output is
-   unchanged; otherwise "<brand>-<os>-<arch>, no published binary", built
-   from uname, so a macOS build no longer claims to be a Linux one.
+   asset name when it has one, so Linux x86_64/aarch64 output is unchanged;
+   otherwise "<brand>-<os>-<arch>" built from uname, with ", no published
+   binary" when no release ships one, so a macOS build no longer claims to
+   be a Linux one.
    Caveat: the os/arch strings are whatever uname reports ("arm64" on macOS,
    "aarch64" on Linux) and are not normalised. */
 void	update_platform_label(char *out, size_t n)
@@ -47,5 +59,6 @@ void	update_platform_label(char *out, size_t n)
 	append_lower(out, u.sysname, n);
 	ft_strlcat(out, "-", n);
 	append_lower(out, u.machine, n);
-	ft_strlcat(out, ", no published binary", n);
+	if (!is_published(&u))
+		ft_strlcat(out, ", no published binary", n);
 }

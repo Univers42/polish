@@ -4,8 +4,8 @@
 The label came from a hard-coded "polish-linux-x86_64" constant, so a macOS
 arm64 build printed "polish, version X (polish-linux-x86_64)".  It now comes
 from the updater's runtime asset logic: the asset name where a binary is
-published (Linux x86_64/aarch64, unchanged), else
-"polish-<os>-<arch>, no published binary" built from uname.
+published (Linux x86_64/aarch64, unchanged; macOS arm64/x86_64 from 3.5.0),
+else "polish-<os>-<arch>, no published binary" built from uname.
 
 Usage: python3 version_platform_test.py /path/to/hellish
 """
@@ -21,6 +21,8 @@ def expected():
     os_name, arch = os.uname().sysname.lower(), os.uname().machine
     if os_name == "linux" and arch in ("x86_64", "aarch64"):
         return "polish-linux-" + arch
+    if os_name == "darwin" and arch in ("arm64", "x86_64"):
+        return "polish-darwin-" + arch
     return "polish-%s-%s, no published binary" % (os_name, arch)
 
 
