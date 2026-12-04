@@ -12,7 +12,9 @@
 
 #include "builtins_private.h"
 #include "history.h"
+#include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -29,7 +31,8 @@ int	fc_run_editor(t_shell *state, const char *editor, char *tmpf)
 
 	pid = fork();
 	if (pid < 0)
-		return (unlink(tmpf), 1);
+		return (ft_eprintf("%s: fork: %s\n", state->ctx, strerror(errno)),
+			unlink(tmpf), 1);
 	if (pid == 0)
 		(execl(editor, editor, tmpf, NULL), _exit(127));
 	waitpid(pid, &st, 0);
