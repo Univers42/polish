@@ -231,7 +231,7 @@ def main():
     # failed ("the download failed", code 2). Needs the Linux updater.
     if (platform.system() == "Linux"
             and platform.machine() in ("x86_64", "aarch64")):
-        pub = Publisher(newer, payload)
+        pub = Publisher(higher, payload)
         for evil in ("http://localhost.evil.example", "http://127.0.0.1.evil",
                      "http://localhost@evil.example"):
             env = pub.env(home)
