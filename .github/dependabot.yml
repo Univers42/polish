@@ -38,10 +38,27 @@ updates:
     commit-message:
       prefix: "build(npm)"
 
+  # The hash-pinned requirement files the CI pip installs read. Dependabot
+  # rewrites both the pin and its hashes.
+  - package-ecosystem: pip
+    directory: "/.github/requirements"
+    schedule:
+      interval: weekly
+    groups:
+      ci-python:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
   - package-ecosystem: gitsubmodule
     directory: "/"
     schedule:
       interval: weekly
+    # Paused: PR #408 (the grouped submodule bump) breaks the build because
+    # the new vendor/libft includes a ./include/ft_version.h that upstream
+    # libft does not ship. Re-enable once libft builds again.
+    ignore:
+      - dependency-name: "vendor/libft"
     groups:
       submodules:
         patterns: ["*"]
