@@ -59,6 +59,8 @@ static void	apply_redir_now(t_redir redir)
 		dup2(redir.fd, redir.src_fd);
 		close(redir.fd);
 	}
+	else if (redir.fd >= 0)
+		keep_across_exec(redir.fd);
 	if (redir.both)
 		dup2(redir.src_fd, STDERR_FILENO);
 }
