@@ -16,7 +16,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ghcr-${{ github.ref }}
@@ -26,6 +25,9 @@ jobs:
   publish:
     name: build + push to ghcr.io
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -37,13 +39,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build & push
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          # ghcr image paths must be lowercase.
-          IMG=$(echo "ghcr.io/${{ github.repository_owner }}/hellish" | tr '[:upper:]' '[:lower:]')
-          if [ "${{ github.event_name }}" = "push" ]; then
+          # ghcr image paths must be lowercase. The inputs reach the shell
+          # through env, never by interpolating them into the script text (S7630).
+          IMG=$(echo "ghcr.io/${REPO_OWNER}/hellish" | tr '[:upper:]' '[:lower:]')
+          if [ "${EVENT_NAME}" = "push" ]; then
             V="${GITHUB_REF_NAME#v}"
           else
-            V="${{ inputs.version }}"
+            V="${INPUT_VERSION}"
           fi
           echo "publishing $IMG:$V and $IMG:latest"
           docker build -f docker/Dockerfile.release -t "$IMG:$V" -t "$IMG:latest" .
