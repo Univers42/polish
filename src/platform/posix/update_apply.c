@@ -12,6 +12,8 @@
 
 #include "brand.h"
 #include "update.h"
+#include "sys.h"
+#include "helpers.h"
 #include "version.h"
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -86,20 +88,22 @@ static int	move_into_place(const char *tmp, const char *target, int sudo)
    staging path disagreed with it.
 
    So staging follows the same decision. With elevation the download goes to
-   TMPDIR and `sudo install` places it, which is cross-filesystem safe --
-   unlike rename, which is exactly why the same-directory rule exists for the
-   unprivileged path. */
+   a mkstemp file in TMPDIR (a pid-derived name was predictable, and root
+   then installs whatever sits there: a symlink planted in /tmp pointed
+   curl, and then `sudo install`, at an attacker's file) and `sudo
+   install` places it, which is cross-filesystem safe -- unlike rename,
+   which is exactly why the same-directory rule exists for the unprivileged
+   path. */
 static int	tmp_path(const char *target, char *out, size_t n, int sudo)
 {
-	const char	*dir;
+	int	fd;
 
 	if (sudo)
 	{
-		dir = getenv("TMPDIR");
-		if (!dir || !*dir)
-			dir = "/tmp";
-		return (snprintf(out, n, "%s/" BRAND_NAME "-update-%d", dir,
-				(int)getpid()) < (int)n);
+		fd = tmp_mkstemp(out, n, BRAND_NAME "-update-XXXXXX");
+		if (fd < 0)
+			return (0);
+		return (close(fd), 1);
 	}
 	ft_strlcpy(out, target, n);
 	ft_strlcat(out, "." BRAND_NAME "-update", n);

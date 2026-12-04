@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <sys/wait.h>
 
 /* Fork the editor on `tmpf`, wait for it, then if it exited successfully
@@ -47,7 +48,7 @@ int	fc_run_editor(t_shell *state, const char *editor, char *tmpf)
 
 int	fc_edit_run(t_shell *state, const char *editor, int first, int last)
 {
-	char	tmpf[64];
+	char	tmpf[PATH_MAX];
 
 	if (fc_write_tmp(state, tmpf, first, last))
 		return (1);

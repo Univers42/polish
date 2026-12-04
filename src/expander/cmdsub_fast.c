@@ -13,7 +13,9 @@
 #include "expander_private.h"
 #include "sh_input.h"
 #include "sh_alias.h"
+#include "helpers.h"
 #include <fcntl.h>
+#include <limits.h>
 
 int		exec_string(t_shell *state, char *cmd);
 bool	csf_eligible(t_shell *state, const char *s);
@@ -61,11 +63,10 @@ int	csf_skip_quoted(const char *s, int i)
    size, unlike a pipe written and read by the same process). */
 static int	csf_stdout_to_tmp(int *save1)
 {
-	char	tmpl[32];
+	char	tmpl[PATH_MAX];
 	int		fd;
 
-	ft_strlcpy(tmpl, "/tmp/.hellish_csXXXXXX", sizeof(tmpl));
-	fd = mkstemp(tmpl);
+	fd = tmp_mkstemp(tmpl, sizeof(tmpl), ".hellish_csXXXXXX");
 	if (fd < 0)
 		return (-1);
 	unlink(tmpl);

@@ -14,7 +14,9 @@
 #include "history.h"
 #include <stdlib.h>
 #include <unistd.h>
+#include "helpers.h"
 #include <fcntl.h>
+#include <limits.h>
 #include "pal_wait.h"
 
 /* Resolve one history specifier against the `total` entries fc sees (a
@@ -104,8 +106,8 @@ int	fc_list(t_shell *state, t_fcopt *o)
 }
 
 /* Write history entries first..last to a mkstemp() temp file and leave its
-   path in tmpf[0..63]. The temp file is later opened by the editor and then
-   read back by fc_run_editor. Returns 1 on failure (can't create file or
+   path in tmpf (PATH_MAX bytes). The editor opens it, then fc_run_editor
+   reads it back. Returns 1 on failure (can't create file or
    can't write); the caller must not proceed if this returns 1. */
 int	fc_write_tmp(t_shell *state, char *tmpf, int first, int last)
 {
@@ -113,8 +115,7 @@ int	fc_write_tmp(t_shell *state, char *tmpf, int first, int last)
 	int		i;
 	char	*entry;
 
-	ft_strlcpy(tmpf, "/tmp/.hellish_fc_XXXXXX", 64);
-	fd = mkstemp(tmpf);
+	fd = tmp_mkstemp(tmpf, PATH_MAX, ".hellish_fc_XXXXXX");
 	if (fd < 0)
 		return (ft_eprintf("%s: fc: cannot create temp file\n",
 				state->ctx), 1);

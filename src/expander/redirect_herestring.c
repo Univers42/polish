@@ -11,7 +11,9 @@
 /* ************************************************************************** */
 
 #include "expander_private.h"
+#include "helpers.h"
 #include <fcntl.h>
+#include <limits.h>
 #include <unistd.h>
 
 /* <<< word: the word expands with ASSIGNMENT semantics (parameter and
@@ -24,7 +26,7 @@
 /* Back `text` (len bytes + a newline) with a readable fd. */
 static int	herestring_fd(const char *text, size_t len)
 {
-	char	path[64];
+	char	path[PATH_MAX];
 	int		p[2];
 	int		fd;
 
@@ -37,8 +39,7 @@ static int	herestring_fd(const char *text, size_t len)
 		close(p[1]);
 		return (p[0]);
 	}
-	ft_strlcpy(path, "/tmp/.hellish_hs_XXXXXX", sizeof(path));
-	fd = mkstemp(path);
+	fd = tmp_mkstemp(path, sizeof(path), ".hellish_hs_XXXXXX");
 	if (fd < 0)
 		return (-1);
 	unlink(path);
