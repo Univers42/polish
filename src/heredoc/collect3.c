@@ -12,50 +12,26 @@
 
 #include "heredoc_private.h"
 #include "sys.h"
+#include "helpers.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdlib.h>
 
-static const char	*hdoc_tmpdir(void)
-{
-	char		var[8];
-	const char	*dir;
-
-	var[0] = 'T';
-	var[1] = 'M';
-	var[2] = 'P';
-	var[3] = 'D';
-	var[4] = 'I';
-	var[5] = 'R';
-	var[6] = '\0';
-	dir = getenv(var);
-	if (!dir || !*dir)
-		return (TMP_DIR);
-	return (dir);
-}
-
 /* Large-body fallback: an unlinked O_RDWR temp file (anonymous-file
    semantics -- no fname kept, no teardown unlink possible or needed).
-   Uses mkstemp() with O_EXCL creation in $TMPDIR (fallback to TMP_DIR)
-   to prevent symlink clobber and race conditions. */
+   The directory comes from the shell's TMPDIR resolver (bash parity: an
+   unusable $TMPDIR falls back to /tmp); O_EXCL creation prevents symlink
+   clobber and races. */
 static int	hdoc_file_backing(t_shell *state, t_string *body)
 {
-	t_string	fname;
-	const char	*tmpdir;
-	int			fd;
+	char	*path;
+	int		fd;
 
-	(void)state;
-	tmpdir = hdoc_tmpdir();
-	vec_init(&fname);
-	vec_push_str(&fname, (char *)tmpdir);
-	if (fname.len > 0 && ((char *)fname.ctx)[fname.len - 1] != '/')
-		vec_push_str(&fname, "/");
-	vec_push_str(&fname, "polish_hdoc_XXXXXX");
-	fd = mkstemp((char *)fname.ctx);
-	if (fd < 0)
-		critical_error_errno_ctx((char *)fname.ctx);
-	unlink((char *)fname.ctx);
-	xfree(fname.ctx);
+	path = tmp_mkstemp_heap(tmp_dir(state), "polish_hdoc_XXXXXX", &fd);
+	if (!path)
+		critical_error_errno_ctx((char *)tmp_dir(state));
+	unlink(path);
+	xfree(path);
 	ft_assert(write_to_file((char *)body->ctx, fd) == 0);
 	lseek(fd, 0, SEEK_SET);
 	return (fd);

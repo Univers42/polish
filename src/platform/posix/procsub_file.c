@@ -85,7 +85,8 @@ char	*create_procsub_file(t_shell *state, const char *cmd)
 	char			buf[PATH_MAX];
 	int				fd;
 
-	fd = tmp_mkstemp(buf, sizeof(buf), "hsh.XXXXXX");
+	fd = tmp_mkstemp(tmp_dir(state), buf, sizeof(buf),
+			"hsh.XXXXXX");
 	if (fd < 0)
 		return (ft_eprintf("%s: =(...): cannot create a temporary file: "
 				"%s\n", state->ctx, strerror(errno)), NULL);

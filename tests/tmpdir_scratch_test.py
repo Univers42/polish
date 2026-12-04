@@ -7,8 +7,10 @@ the world-writable one. Each case proves the file is created under TMPDIR
 and the feature still behaves:
 
   herestring (>= 60000 bytes, the file-backed path): works with a private
-      TMPDIR and leaves nothing behind; with an unusable TMPDIR it cannot
-      create its file, which is only possible if TMPDIR was consulted.
+      TMPDIR and leaves nothing behind. An unusable TMPDIR (missing,
+      relative, a file, longer than PATH_MAX) falls back to /tmp exactly
+      like bash's get_tmpdir(): same output, rc 0. TMPDIR assigned inside
+      the script, exported or not, is honoured (bash reads the variable).
   $(..) capture: output round-trips and the private dir stays empty.
   fc -e: the editor receives a path inside TMPDIR (a pty is needed, history
       is interactive-only).
@@ -16,6 +18,7 @@ and the feature still behaves:
 Usage: python3 tmpdir_scratch_test.py [/path/to/hellish]
 """
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -30,23 +33,87 @@ CHECKS = Checks()
 check = CHECKS.check
 
 
-def run(script, tmpdir):
+ORACLE = os.path.expanduser("~/bash-5.3.9/bin/bash")
+BIG = "x" * 70000
+# Prints where fd 0 lives: /proc on Linux, F_GETPATH (50) on macOS.
+FDPATH = ("import os,fcntl\n"
+          "try: p=os.readlink('/proc/self/fd/0')\n"
+          "except OSError: p=fcntl.fcntl(0,50,b'\\0'*1024)"
+          ".split(b'\\0')[0].decode()\n"
+          "print(p)")
+
+
+def run(script, tmpdir, shell=None):
     env = dict(os.environ, TMPDIR=tmpdir, HELLISH_NO_BANNER="1",
                HELLISH_NO_UPDATE_CHECK="1", HELLISH_NO_ANIM="1")
-    return subprocess.run([SHELL, "-c", script], capture_output=True,
-                          text=True, env=env, timeout=30)
+    return subprocess.run([shell or SHELL, "-c", script],
+                          capture_output=True, text=True, env=env,
+                          timeout=30)
+
+
+def norm(out):
+    """wc -c pads its count on BSD/macOS; compare the words only."""
+    return " ".join(out.split())
+
+
+def oracle_same(label, script, tmpdir, want):
+    """hellish prints `want`, and so does the pinned bash when present."""
+    r = run(script, tmpdir)
+    check(label, norm(r.stdout) == want and r.returncode == 0,
+          repr((r.returncode, r.stdout, r.stderr[-200:])))
+    if os.path.exists(ORACLE):
+        o = run(script, tmpdir, ORACLE)
+        check(label + " (bash agrees)", norm(o.stdout) == want, repr(o.stdout))
 
 
 def test_herestring(priv):
-    script = "v=%s; cat <<< \"$v\" | wc -c" % ("x" * 70000)
+    script = "v=%s; cat <<< \"$v\" | wc -c" % BIG
     r = run(script, priv)
     check("herestring big, private TMPDIR", r.stdout.strip() == "70001",
           repr(r.stdout))
     check("herestring leaves TMPDIR empty", os.listdir(priv) == [],
           repr(os.listdir(priv)))
-    r = run(script, priv + "/missing")
-    check("herestring honours an unusable TMPDIR",
-          r.stdout.strip() == "0", repr(r.stdout))
+
+
+def test_unusable_tmpdir(priv):
+    """bash's get_tmpdir() ignores a TMPDIR that is not an absolute,
+    writable directory and uses /tmp: the herestring still works."""
+    script = "v=%s; cat <<< \"$v\" | wc -c; echo rc=$?" % BIG
+    plain = os.path.join(os.path.dirname(priv), "plainfile")
+    open(plain, "w").close()
+    for label, bad in (("nonexistent", "/nonexistent/dir"),
+                       ("relative", "relative_dir"),
+                       ("a file", plain),
+                       ("longer than PATH_MAX",
+                        "/" + "d" * (os.pathconf("/", "PC_PATH_MAX") + 1))):
+        oracle_same("herestring, TMPDIR %s, falls back" % label, script,
+                    bad, "70001 rc=0")
+    hd = "v=%s\ncat <<EOF | wc -c\n$v\nEOF\n" % BIG
+    r = run(hd, "/nonexistent/dir")
+    check("heredoc, unusable TMPDIR, falls back",
+          r.stdout.strip() == "70001" and r.returncode == 0,
+          repr((r.returncode, r.stdout, r.stderr[-200:])))
+
+
+def test_assigned_tmpdir(priv):
+    """bash reads the shell VARIABLE: `TMPDIR=x` counts exported or not,
+    and the scratch file really lands there (fd 0's path says so)."""
+    real = os.path.realpath(priv) + "/"
+    probe = "%s -c %s" % (sys.executable, shlex.quote(FDPATH))
+    for label, assign in (("exported", "export TMPDIR=%s"),
+                          ("plain", "TMPDIR=%s")):
+        script = "v=%s; %s; %s <<< \"$v\"" % (
+            BIG, assign % shlex.quote(priv), probe)
+        for name, shell in (("hellish", SHELL), ("bash", ORACLE)):
+            if not os.path.exists(shell):
+                continue
+            r = run(script, "/nonexistent", shell)
+            check("%s: %s TMPDIR=priv is used" % (name, label),
+                  r.stdout.strip().startswith(real)
+                  or r.stdout.strip().startswith(priv + "/"),
+                  repr((r.stdout, r.stderr[-200:])))
+    check("assigned TMPDIR leaves the dir empty", os.listdir(priv) == [],
+          repr(os.listdir(priv)))
 
 
 def test_cmdsub(priv):
@@ -81,20 +148,18 @@ def test_fc(base, priv):
 
 
 def test_long_tmpdir():
-    """A TMPDIR longer than PATH_MAX is refused (ENAMETOOLONG), never read
-    past the buffer: ft_strlcpy returns strlen(TMPDIR), which used to index
-    buf[len - 1] beyond it. Under the ASan build that was a crash."""
-    # Exactly PATH_MAX + 1 bytes: the stray read is then buf[PATH_MAX], the
-    # first byte of ASan's redzone. Far longer lands past it, unseen.
+    """A TMPDIR of exactly PATH_MAX + 1 bytes used to be indexed at
+    buf[PATH_MAX] (ASan redzone) before the length check; it is now
+    rejected like bash does and the shell falls back to /tmp, so the
+    herestring prints its full 70001 bytes with no sanitizer report."""
     long_dir = "/" + "d" * os.pathconf("/", "PC_PATH_MAX")
-    for label, script in (("herestring", "cat <<< %s >/dev/null; echo rc=$?"
-                           % ("x" * 70000)),
-                          ("cmdsub", "v=$(printf %03000d 0); echo ${#v}")):
+    for label, script, want in (
+            ("herestring", "cat <<< %s | wc -c" % BIG, "70001"),
+            ("cmdsub", "v=$(printf %03000d 0); echo ${#v}", "3000")):
         r = run(script, long_dir)
-        check("%s survives a TMPDIR longer than PATH_MAX" % label,
-              r.returncode >= 0 and "AddressSanitizer" not in r.stderr
-              and r.stdout.strip() != "", repr((r.returncode, r.stdout,
-                                                r.stderr[-300:])))
+        check("%s falls back from a TMPDIR longer than PATH_MAX" % label,
+              r.stdout.strip() == want and "AddressSanitizer" not in r.stderr,
+              repr((r.returncode, r.stdout, r.stderr[-300:])))
 
 
 def main():
@@ -102,6 +167,8 @@ def main():
         priv = os.path.join(base, "private")
         os.mkdir(priv, 0o700)
         test_herestring(priv)
+        test_unusable_tmpdir(priv)
+        test_assigned_tmpdir(priv)
         test_cmdsub(priv)
         test_fc(base, priv)
     test_long_tmpdir()

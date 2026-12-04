@@ -115,7 +115,8 @@ int	fc_write_tmp(t_shell *state, char *tmpf, int first, int last)
 	int		i;
 	char	*entry;
 
-	fd = tmp_mkstemp(tmpf, PATH_MAX, ".hellish_fc_XXXXXX");
+	fd = tmp_mkstemp(tmp_dir(state), tmpf, PATH_MAX,
+			".hellish_fc_XXXXXX");
 	if (fd < 0)
 		return (ft_eprintf("%s: fc: cannot create temp file\n",
 				state->ctx), 1);

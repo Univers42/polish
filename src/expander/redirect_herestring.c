@@ -24,9 +24,9 @@
    so the shell can never deadlock writing its own redirect. */
 
 /* Back `text` (len bytes + a newline) with a readable fd. */
-static int	herestring_fd(const char *text, size_t len)
+static int	herestring_fd(t_shell *state, const char *text, size_t len)
 {
-	char	path[PATH_MAX];
+	char	*path;
 	int		p[2];
 	int		fd;
 
@@ -39,10 +39,11 @@ static int	herestring_fd(const char *text, size_t len)
 		close(p[1]);
 		return (p[0]);
 	}
-	fd = tmp_mkstemp(path, sizeof(path), ".hellish_hs_XXXXXX");
-	if (fd < 0)
+	path = tmp_mkstemp_heap(tmp_dir(state), ".hellish_hs_XXXXXX", &fd);
+	if (!path)
 		return (-1);
 	unlink(path);
+	xfree(path);
 	if (write(fd, text, len) < 0 || write(fd, "\n", 1) < 0)
 		return (close(fd), -1);
 	lseek(fd, 0, SEEK_SET);
@@ -70,7 +71,7 @@ int	herestring_redir(t_shell *state, t_ast_node *curr, int src_fd)
 	if (!val)
 		val = ft_strdup("");
 	rd = create_redir(true, src_fd, false);
-	rd.fd = herestring_fd(val, ft_strlen(val));
+	rd.fd = herestring_fd(state, val, ft_strlen(val));
 	xfree(val);
 	xfree(args.ctx);
 	if (rd.fd < 0)

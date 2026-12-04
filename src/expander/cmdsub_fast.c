@@ -61,15 +61,16 @@ int	csf_skip_quoted(const char *s, int i)
 
 /* Redirect stdout into an unlinked temp file (no deadlock at any output
    size, unlike a pipe written and read by the same process). */
-static int	csf_stdout_to_tmp(int *save1)
+static int	csf_stdout_to_tmp(t_shell *state, int *save1)
 {
-	char	tmpl[PATH_MAX];
+	char	*path;
 	int		fd;
 
-	fd = tmp_mkstemp(tmpl, sizeof(tmpl), ".hellish_csXXXXXX");
-	if (fd < 0)
+	path = tmp_mkstemp_heap(tmp_dir(state), ".hellish_csXXXXXX", &fd);
+	if (!path)
 		return (-1);
-	unlink(tmpl);
+	unlink(path);
+	xfree(path);
 	*save1 = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 10);
 	if (*save1 < 0)
 		*save1 = dup(STDOUT_FILENO);
@@ -116,7 +117,7 @@ char	*cmdsub_fast(t_shell *state, const char *cmd)
 
 	if (!csf_eligible(state, cmd))
 		return (NULL);
-	fd = csf_stdout_to_tmp(&save1);
+	fd = csf_stdout_to_tmp(state, &save1);
 	if (fd < 0)
 		return (NULL);
 	save_exe = state->last_cmd_st_exe;

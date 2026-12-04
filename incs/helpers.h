@@ -20,6 +20,7 @@
 
 # include "shell.h"
 # include "alias.h"
+# include "tmp_dir.h"
 
 /* Forward declarations to avoid circular dependency */
 typedef struct executable_cmd_s		t_executable_cmd;
@@ -81,8 +82,5 @@ void	hook_run_one(t_shell *state, const char *fn, const char *arg);
 void	run_zsh_prompt_hooks(t_shell *state, const char *which,
 			const char *arg);
 void	run_preexec(t_shell *state);
-
-/* Scratch files honouring $TMPDIR (src/helpers/tmp_mkstemp.c). */
-int		tmp_mkstemp(char *buf, size_t cap, const char *name);
 
 #endif
