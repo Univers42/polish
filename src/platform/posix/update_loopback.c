@@ -13,19 +13,17 @@
 #include "update.h"
 #include "libft.h"
 
-/* True when `url` is plain http to the loopback host `host` itself: the
-   host must end right after the name (`/`, `:` or end of string), so
-   `http://localhost.evil.example` is not a loopback test server. */
-static int	loopback_host(const char *url, const char *host)
+/* True when `url` starts with the loopback origin `origin`
+   ("http://127.0.0.1") and the host ends right there (`/`, `:` or end of
+   string), so `http://localhost.evil.example` is not a loopback server. */
+static int	loopback_origin(const char *url, const char *origin)
 {
 	size_t	len;
 
-	len = ft_strlen(host);
-	if (ft_strncmp(url, "http://", 7) != 0
-		|| ft_strncmp(url + 7, host, len) != 0)
+	len = ft_strlen(origin);
+	if (ft_strncmp(url, origin, len) != 0)
 		return (0);
-	return (url[7 + len] == '\0' || url[7 + len] == '/'
-		|| url[7 + len] == ':');
+	return (url[len] == '\0' || url[len] == '/' || url[len] == ':');
 }
 
 /* The plain-http exception for the update tests' local server
@@ -34,7 +32,7 @@ static int	loopback_host(const char *url, const char *host)
    it fails the host check because `@` is none of `/`, `:`, NUL. */
 int	update_is_loopback(const char *url)
 {
-	if (loopback_host(url, "127.0.0.1"))
+	if (loopback_origin(url, "http://127.0.0.1"))
 		return (1);
-	return (loopback_host(url, "localhost"));
+	return (loopback_origin(url, "http://localhost"));
 }
