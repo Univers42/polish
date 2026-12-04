@@ -12,7 +12,7 @@ runs:
   steps:
     - name: Restore pinned bash 5.3.9
       id: bashcache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ~/bash-5.3.9
         # ImageOS is part of the key because bash records the OS it was
@@ -24,12 +24,12 @@ runs:
       shell: bash
       run: |
         set -e
-        curl -sLO https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
+        curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sLO https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz
         tar xzf bash-5.3.tar.gz
         cd bash-5.3
         for i in $(seq 1 9); do
           p=$(printf 'bash53-%03d' "$i")
-          curl -sL "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/$p" | patch -p0
+          curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sL "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/$p" | patch -p0
         done
         ./configure --prefix="$HOME/bash-5.3.9" > configure.log 2>&1
         make -j"$(getconf _NPROCESSORS_ONLN)" > make.log 2>&1
