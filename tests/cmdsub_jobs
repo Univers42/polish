@@ -1,21 +1,21 @@
 true & sleep 0.5; wait; sleep 0.3 & echo "$(jobs | wc -l)"; wait
 true & sleep 0.5; wait; sleep 0.3 & echo "$(jobs)" | wc -l; wait
-true & sleep 0.5; wait; echo "[$(jobs)]"
-true & sleep 0.5; wait; echo "[$(jobs | cat)]"
-sleep 0.05 & sleep 0.3; echo "[$(jobs)]"
-sleep 0.05 & sleep 0.3; echo "[$(jobs | cat)]"
-true & sleep 0.5; wait; sleep 0.3 & echo "[$(jobs)]"; wait
-true & sleep 0.5; wait; sleep 0.3 & echo "[$(jobs | cat)]"; wait
-sleep 0.05 & sleep 0.3; sleep 0.3 & echo "[$(jobs)]"; wait
-sleep 0.05 & sleep 0.3; sleep 0.3 & echo "[$(jobs | cat)]"; wait
-sleep 1 & sleep 0.05 & sleep 0.3; echo "[$(jobs)]"; wait
-sleep 1 & sleep 0.05 & sleep 0.3; echo "[$(jobs | cat)]"; wait
-sleep 0.05 & sleep 0.3; echo "[$(jobs)][$(jobs)]"
-sleep 0.05 & sleep 0.3; echo "[$(jobs | cat)][$(jobs | cat)]"
-sleep 0.05 & sleep 0.3; x=$(jobs); jobs; jobs; echo end
-true & sleep 0.5; wait; x=$(jobs); jobs; jobs; echo end
-sleep 1 & sleep 0.05 & sleep 0.3; x=$(jobs | cat); jobs; wait
-true & sleep 0.5; wait; sleep 0.3 & x=$(jobs | cat); jobs; wait
-sleep 0.05 & sleep 0.3; sleep 1 & jobs; wait
-sleep 1 & sleep 0.05 & sleep 0.3; sleep 1 & jobs; wait
-sleep 1 & sleep 1 & sleep 0.05 & sleep 0.3; sleep 1 & jobs; wait
+sleep 0.5 & sleep 1.5; wait; echo "[$(jobs)]"
+sleep 0.5 & sleep 1.5; wait; echo "[$(jobs | cat)]"
+sleep 0.5 & sleep 1.5; echo "[$(jobs)]"
+sleep 0.5 & sleep 1.5; echo "[$(jobs | cat)]"
+sleep 0.5 & sleep 1.5; wait; sleep 30 & echo "[$(jobs)]"; kill %2; wait
+sleep 0.5 & sleep 1.5; wait; sleep 30 & echo "[$(jobs | cat)]"; kill %2; wait
+sleep 0.5 & sleep 1.5; sleep 30 & echo "[$(jobs)]"; kill %2; wait
+sleep 0.5 & sleep 1.5; sleep 30 & echo "[$(jobs | cat)]"; kill %2; wait
+sleep 30 & sleep 0.5 & sleep 3; echo "[$(jobs)]"; kill %1; wait
+sleep 30 & sleep 0.5 & sleep 3; echo "[$(jobs | cat)]"; kill %1; wait
+sleep 0.5 & sleep 1.5; echo "[$(jobs)][$(jobs)]"
+sleep 0.5 & sleep 1.5; echo "[$(jobs | cat)][$(jobs | cat)]"
+sleep 0.5 & sleep 1.5; x=$(jobs); jobs; jobs; echo end
+sleep 0.5 & sleep 1.5; wait; x=$(jobs); jobs; jobs; echo end
+sleep 30 & sleep 0.5 & sleep 3; x=$(jobs | cat); jobs; kill %1; wait
+sleep 0.5 & sleep 1.5; wait; sleep 30 & x=$(jobs | cat); jobs; kill %2; wait
+sleep 0.5 & sleep 3; sleep 30 & jobs; kill %2; wait
+sleep 30 & sleep 0.5 & sleep 3; sleep 30 & jobs; kill %1 %3; wait
+sleep 30 & sleep 30 & sleep 0.5 & sleep 3; sleep 30 & jobs; kill %1 %2 %4; wait

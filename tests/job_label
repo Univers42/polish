@@ -1,11 +1,11 @@
-( sleep 1.5 ) & sleep 0.15; jobs; wait
-echo x; ( sleep 1.5 ) & sleep 0.15; jobs; wait
-( sleep 1.5; true ) & sleep 0.15; jobs; wait
-( sleep 1.5 | cat ) & sleep 0.15; jobs; wait
-sleep 1.5 & sleep 0.15; jobs; wait
-sleep 1.5 | cat & sleep 0.15; jobs; wait
-true; sleep 1.5 & sleep 0.15; jobs; wait
-sleep 2 & sleep 2.5 & sleep 0.2; jobs; wait
-( sleep 1.5 ) & ( sleep 1.6 ) & sleep 0.15; jobs; wait
-echo a && sleep 1.5 & sleep 0.15; jobs; wait
-( cd /tmp && sleep 1.5 ) & sleep 0.15; jobs; wait
+( sleep 30 ) & sleep 0.15; jobs; kill %1; wait
+echo x; ( sleep 30 ) & sleep 0.15; jobs; kill %1; wait
+( sleep 4; true ) & sleep 0.15; jobs; wait
+( sleep 4 | cat ) & sleep 0.15; jobs; wait
+sleep 30 & sleep 0.15; jobs; kill %1; wait
+sleep 30 | cat & sleep 0.15; jobs; kill %1; wait
+true; sleep 30 & sleep 0.15; jobs; kill %1; wait
+sleep 30 & sleep 31 & sleep 0.2; jobs; kill %1 %2; wait
+( sleep 30 ) & ( sleep 31 ) & sleep 0.15; jobs; kill %1 %2; wait
+echo a && sleep 4 & sleep 0.15; jobs; wait
+( cd /tmp && sleep 30 ) & sleep 0.15; jobs; kill %1; wait
