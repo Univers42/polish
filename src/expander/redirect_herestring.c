@@ -12,6 +12,7 @@
 
 #include "expander_private.h"
 #include "helpers.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <unistd.h>
@@ -41,11 +42,11 @@ static int	herestring_fd(t_shell *state, const char *text, size_t len)
 	}
 	path = tmp_mkstemp_heap(tmp_dir(state), ".hellish_hs_XXXXXX", &fd);
 	if (!path)
-		return (-1);
+		return (tmp_here_error(state, errno), -1);
 	unlink(path);
 	xfree(path);
 	if (write(fd, text, len) < 0 || write(fd, "\n", 1) < 0)
-		return (close(fd), -1);
+		return (tmp_here_error(state, errno), close(fd), -1);
 	lseek(fd, 0, SEEK_SET);
 	return (fd);
 }

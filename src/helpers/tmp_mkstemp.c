@@ -15,6 +15,7 @@
 #include "helpers.h"
 #include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 /* One attempt: `name` (a template ending in XXXXXX) in `dir`, O_EXCL,
@@ -62,11 +63,13 @@ int	tmp_mkstemp(const char *dir, char *buf, size_t cap, const char *name)
 /* tmp_mkstemp with the path on the heap, sized to fit: callers sit on
    recursive frames ($(..) inside $(..)) where a PATH_MAX array per level
    is stack the fast path should not spend. The caller xfree()s the path
-   after unlinking it. Returns NULL (fd = -1) on failure. */
+   after unlinking it. Returns NULL (fd = -1) on failure, with the errno
+   of the failed attempt kept across the xfree, which may clobber it. */
 char	*tmp_mkstemp_heap(const char *dir, const char *name, int *fd)
 {
 	size_t	cap;
 	char	*path;
+	int		err;
 
 	cap = ft_strlen(dir) + ft_strlen(TMP_DIR) + ft_strlen(name) + 2;
 	path = xmalloc(cap);
@@ -74,6 +77,19 @@ char	*tmp_mkstemp_heap(const char *dir, const char *name, int *fd)
 		return (*fd = -1, NULL);
 	*fd = tmp_mkstemp(dir, path, cap, name);
 	if (*fd < 0)
-		return (xfree(path), NULL);
+	{
+		err = errno;
+		xfree(path);
+		return (errno = err, NULL);
+	}
 	return (path);
+}
+
+/* bash's text for a heredoc / herestring scratch file that could not be
+   created or filled, identical for both: no directory field, `err` is
+   the saved errno. */
+void	tmp_here_error(t_shell *state, int err)
+{
+	ft_eprintf("%s: cannot create temp file for here-document: %s\n",
+		state->ctx, strerror(err));
 }

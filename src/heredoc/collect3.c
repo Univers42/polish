@@ -26,27 +26,26 @@
    dir + name does not fit); O_EXCL creation prevents symlink clobber and
    races. Failure is reported and returned as -1 so the command fails the
    way a failed `<file` does; it must not take the whole shell down (bash
-   runs it). `dir` is kept in a local and errno saved before anything can
-   clobber it, so the message names the real cause. */
+   runs it). A failed write (ENOSPC) takes the same exit: the fd is
+   closed, errno saved before close can clobber it, and bash's message
+   is printed. The slot's fd stays -1, so nothing is left to consume. */
 static int	hdoc_file_backing(t_shell *state, t_string *body)
 {
-	char		*path;
-	const char	*dir;
-	int			fd;
-	int			err;
+	char	*path;
+	int		fd;
+	int		err;
 
-	dir = tmp_dir(state);
-	path = tmp_mkstemp_heap(dir, "polish_hdoc_XXXXXX", &fd);
+	path = tmp_mkstemp_heap(tmp_dir(state), "polish_hdoc_XXXXXX", &fd);
 	if (!path)
-	{
-		err = errno;
-		ft_eprintf("%s: %s: cannot create temp file for here-document: %s\n",
-			state->ctx, dir, strerror(err));
-		return (-1);
-	}
+		return (tmp_here_error(state, errno), -1);
 	unlink(path);
 	xfree(path);
-	ft_assert(write_to_file((char *)body->ctx, fd) == 0);
+	if (write_to_file((char *)body->ctx, fd) != 0)
+	{
+		err = errno;
+		close(fd);
+		return (tmp_here_error(state, err), -1);
+	}
 	lseek(fd, 0, SEEK_SET);
 	return (fd);
 }
