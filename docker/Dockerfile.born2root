@@ -28,7 +28,7 @@
 #   make born2root-docker                      # BORN2ROOT_BACKEND=qemu
 #   make born2root-docker BORN2ROOT_BACKEND=virtualbox
 # ============================================================================
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 ARG VBOX=none
 ARG KVM_GID=994
 ARG VBOX_GID=114
@@ -41,7 +41,7 @@ RUN set -eux; \
 		qemu-system-x86 qemu-utils xorriso cpio gzip file make dash \
 		iproute2 netcat-openbsd; \
 	if [ "$VBOX" = oracle ]; then \
-		wget -qO- https://www.virtualbox.org/download/oracle_vbox_2016.asc \
+		wget --https-only --secure-protocol=TLSv1_2 -qO- https://www.virtualbox.org/download/oracle_vbox_2016.asc \
 			| gpg --dearmor -o /usr/share/keyrings/oracle-virtualbox-2016.gpg; \
 		echo "deb [arch=amd64 signed-by=/usr/share/keyrings/oracle-virtualbox-2016.gpg] https://download.virtualbox.org/virtualbox/debian noble contrib" \
 			> /etc/apt/sources.list.d/virtualbox.list; \

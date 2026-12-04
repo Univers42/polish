@@ -7,7 +7,7 @@
 #   docker run --rm hellish:zsh            # runs tests/cd_zsh_compare.sh
 # or simply:  make cd-zsh-test
 # ============================================================================
-FROM debian:stable-slim
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 
 RUN set -eux; \
 	apt-get update; \

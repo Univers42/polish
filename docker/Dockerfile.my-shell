@@ -25,7 +25,7 @@
 # skips cleanly when github is unreachable rather than failing a runner that
 # simply has no network.
 # ============================================================================
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 # passwd = chsh, which register_shell.sh preflights for. sudo = the elevation
 # under test. python3 = the harness. curl + ca-certificates = what the updater

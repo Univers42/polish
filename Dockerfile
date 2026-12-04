@@ -7,7 +7,7 @@
 #     docker build -t <login>/hellish-shell:latest .
 #     docker run --rm -it <login>/hellish-shell
 
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 LABEL org.opencontainers.image.title="polish" \
       org.opencontainers.image.description="A fast, POSIX-compliant shell, with horns." \

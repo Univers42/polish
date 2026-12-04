@@ -34,7 +34,7 @@
 # and the plugin framework from the named build context. Only scenario E
 # touches the real network, and it skips cleanly without one.
 # ============================================================================
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 # script(1) [util-linux] gives the interactive scenarios their pty; passwd
 # gives chsh; python3 is the fake server; zsh is ines's login shell.

@@ -18,3 +18,11 @@ tests/bash_outfiles/
 bench/suites/
 wiki/assets/pdfs/
 site/
+
+# Secrets never belong in the image layers (S6470: COPY . . is recursive).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
