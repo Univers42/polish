@@ -9,6 +9,37 @@ shell. The welcome banner links to the guide for the latest one:
 
 ---
 
+## v3.5.0 — *polish runs on macOS*
+
+polish can now be your login shell on macOS 13 or later, on Apple
+silicon and Intel, installed with the same one-liner as on Linux:
+
+    curl -fsSL https://raw.githubusercontent.com/Univers42/polish/main/install.sh | sh
+
+- **macOS binaries.** Each release now publishes `polish-darwin-arm64`
+  and `polish-darwin-x86_64`, with checksums. They need only system
+  libraries (GNU readline is linked in statically), are signed ad hoc,
+  and are built for macOS 13. Before publishing, the release workflow
+  runs the full golden suite against each signed binary.
+- **The installer handles macOS.** It picks the right binary (the arm64
+  one under Rosetta), checks it with `shasum`, clears the download
+  quarantine, and reads your login shell from Directory Services.
+  System mode installs to `/usr/local/bin/polish` and registers it in
+  `/etc/shells`.
+- **Homebrew still works in a polish login shell.** polish doesn't read
+  `~/.zprofile`, so the installer writes `brew shellenv`'s values into a
+  managed block in `~/.polishrc`. Uninstalling removes that block.
+- **macOS fixes:** `OSTYPE`, `MACHTYPE` and `HOSTTYPE` describe the real
+  machine; `--version` names the real platform; `-l` is accepted as
+  `--login`; the prompt and `cd`/`pushd`/`dirs` keep the logical path
+  (`/tmp`, not `/private/tmp`); `umask` prints four digits; large
+  heredocs use `TMPDIR`.
+- **Not yet:** `update` doesn't replace a macOS binary in place
+  ([#222](https://github.com/Univers42/polish/issues/222)). To upgrade
+  on macOS, re-run the one-liner.
+
+---
+
 ## v3.4.1 — *an updated hellish install gets its `polish` command*
 
 Reported from a 3.2.0 install: `update` put 3.4.0 in `/usr/bin/hellish`,
