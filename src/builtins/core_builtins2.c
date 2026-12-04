@@ -57,9 +57,12 @@ static char	*cd_resolve(t_shell *state, char *op, t_cdopt *o)
 
 /* The 0-or-1-operand cases. No operand -> $HOME. Empty operand -> the bash
    "null directory" error, status 1, without moving (dash silently succeeds,
-   but bash is the suite's oracle). "-" -> $OLDPWD. Everything else is
-   resolved (CDPATH) then handed to cd_apply, which does the
-   logical/physical chdir and refreshes $PWD/$OLDPWD. */
+   but bash is the suite's oracle). The zsh dialect follows zsh, where
+   `cd ""` is a silent no-op: omz-dirhistory's Down widget runs
+   `cd "$(find ... | head -n 1)"`, which is `cd ""` in a directory with no
+   subdirectory, and printed the error at every key press. "-" -> $OLDPWD.
+   Everything else is resolved (CDPATH) then handed to cd_apply, which does
+   the logical/physical chdir and refreshes $PWD/$OLDPWD. */
 static int	cd_one(t_shell *state, t_cdopt *o, char *op)
 {
 	char	*target;
@@ -71,6 +74,8 @@ static int	cd_one(t_shell *state, t_cdopt *o, char *op)
 		if (cd_target_home(state, &target))
 			return (1);
 	}
+	else if (!op[0] && zsh_mode(state))
+		return (0);
 	else if (!op[0])
 		return (ft_eprintf("%s: cd: null directory\n", state->ctx), 1);
 	else if (!ft_strcmp(op, "-"))
