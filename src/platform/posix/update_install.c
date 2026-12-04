@@ -21,8 +21,7 @@
    server (HELLISH_UPDATE_API in the update tests). */
 static const char	*url_proto(const char *url)
 {
-	if (ft_strncmp(url, "http://127.0.0.1", 16) == 0
-		|| ft_strncmp(url, "http://localhost", 16) == 0)
+	if (update_is_loopback(url))
 		return ("=http");
 	return ("=https");
 }

@@ -22,6 +22,7 @@ Usage: python3 tests/update_test.py [path/to/hellish]
 import hashlib
 import http.server
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -223,6 +224,26 @@ def main():
     check("truncated download leaves the binary untouched",
           open(binary, "rb").read() == before)
     pub.stop()
+
+    # 3b -- plain http is allowed only for the loopback host itself: a
+    # name that merely STARTS with "localhost" / "127.0.0.1" is refused
+    # before any download ("no release binary...", code 1), not tried and
+    # failed ("the download failed", code 2). Needs the Linux updater.
+    if (platform.system() == "Linux"
+            and platform.machine() in ("x86_64", "aarch64")):
+        pub = Publisher(newer, payload)
+        for evil in ("http://localhost.evil.example", "http://127.0.0.1.evil",
+                     "http://localhost@evil.example"):
+            env = pub.env(home)
+            env["HELLISH_UPDATE_DL"] = evil + ":%d/download" % pub.port
+            rc, out = run(binary, env, ["-c", "update --now"])
+            check("update refuses plain http to %s" % evil,
+                  rc != 0 and "no release binary" in out
+                  and "download failed" not in out, repr(out[:300]))
+        pub.stop()
+    else:
+        print("  SKIP: loopback-prefix refusal (updater has no release "
+              "binary for this platform, #346)")
 
     # 4 -- the release source is simply not there
     env = {"HOME": home, "PATH": os.environ["PATH"],

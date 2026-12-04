@@ -183,6 +183,10 @@ void		update_platform_label(char *out, size_t n);
 int			update_asset_url(const char *tag, const char *asset,
 				char *out, size_t n);
 
+/* True for plain http to the loopback host itself (127.0.0.1 or
+   localhost, the name ending at `/`, `:` or the end of the string). */
+int			update_is_loopback(const char *url);
+
 /* Path of the running executable, from /proc/self/exe. 1 on success. */
 int			update_exe_path(char *buf, size_t n);
 

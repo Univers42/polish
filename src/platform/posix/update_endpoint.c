@@ -63,8 +63,7 @@ int	update_asset_url(const char *tag, const char *asset, char *out, size_t n)
 	if (!base || !*base)
 		base = "https://github.com/" HELLISH_REPO "/releases/download";
 	if (ft_strncmp(base, "https://", 8) != 0
-		&& ft_strncmp(base, "http://127.0.0.1", 16) != 0
-		&& ft_strncmp(base, "http://localhost", 16) != 0)
+		&& !update_is_loopback(base))
 		return (0);
 	ft_strlcpy(out, base, n);
 	ft_strlcat(out, "/v", n);
