@@ -41,7 +41,7 @@ RUN set -eux; \
 		qemu-system-x86 qemu-utils xorriso cpio gzip file make dash \
 		iproute2 netcat-openbsd; \
 	if [ "$VBOX" = oracle ]; then \
-		wget --https-only --secure-protocol=TLSv1_2 -qO- https://www.virtualbox.org/download/oracle_vbox_2016.asc \
+		wget --https-only --max-redirect=0 --secure-protocol=TLSv1_2 -qO- https://www.virtualbox.org/download/oracle_vbox_2016.asc \
 			| gpg --dearmor -o /usr/share/keyrings/oracle-virtualbox-2016.gpg; \
 		echo "deb [arch=amd64 signed-by=/usr/share/keyrings/oracle-virtualbox-2016.gpg] https://download.virtualbox.org/virtualbox/debian noble contrib" \
 			> /etc/apt/sources.list.d/virtualbox.list; \
