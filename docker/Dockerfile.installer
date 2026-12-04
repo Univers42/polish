@@ -63,6 +63,7 @@ COPY hellishrc.example hellishrc.example
 COPY install.sh install.sh
 COPY user-install.sh user-install.sh
 COPY dist/ dist/
+COPY incs/version.h incs/version.h
 
 # The plugin framework, from a named build context so the test can run
 # against a local working copy before it is even pushed.
