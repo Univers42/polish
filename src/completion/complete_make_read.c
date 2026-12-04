@@ -45,11 +45,11 @@ char	*mk_slurp(const char *path, size_t *len)
 	char		*buf;
 	size_t		cap;
 
-	if (stat(path, &sb) != 0 || !S_ISREG(sb.st_mode))
-		return (NULL);
-	fd = open(path, O_RDONLY | O_CLOEXEC);
+	fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
 	if (fd < 0)
 		return (NULL);
+	if (fstat(fd, &sb) != 0 || !S_ISREG(sb.st_mode))
+		return (close(fd), NULL);
 	cap = (size_t)sb.st_size;
 	if (cap > MK_MAX)
 		cap = MK_MAX;

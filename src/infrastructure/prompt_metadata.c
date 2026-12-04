@@ -69,11 +69,11 @@ bool	git_dir_for(const char *root, char *out, size_t cap)
 
 	ft_strlcpy(out, root, cap);
 	ft_strlcat(out, "/.git", cap);
-	if (stat(out, &st) == 0 && S_ISDIR(st.st_mode))
-		return (true);
-	fd = open(out, O_RDONLY);
+	fd = open(out, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 	if (fd < 0)
 		return (false);
+	if (fstat(fd, &st) == 0 && S_ISDIR(st.st_mode))
+		return (close(fd), true);
 	n = read(fd, buf, sizeof(buf) - 1);
 	close(fd);
 	if (n <= 8 || ft_strncmp(buf, "gitdir: ", 8) != 0)
