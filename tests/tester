@@ -57,6 +57,7 @@ if [[ ${#test_lists[@]} -eq 0 ]]; then
         "readonly_status"
         "fatal_status"
         "job_label"
+        "regress_jobs_timing"
         "help_builtin"
         "printf_length"
         "printf_escapes"
@@ -158,13 +159,13 @@ RUN_DIR="$(mktemp -d /tmp/sh42_tester_XXXXXX)"
 # polish -- run one after the other -- saw different timing, so the diff
 # compared two different races. These run after the parallel pass, two
 # cases at a time (measured: one at a time tripled the suite, 119 s ->
-# 378 s on an M-series Mac); everything else keeps -P 16. regress_hellish failed on
-# the same race in 4 of its 277 cases; those got wider windows instead
-# of sending the whole file through this pass.
+# 378 s on an M-series Mac); everything else keeps -P 16. regress_hellish's
+# 4 such cases live in regress_jobs_timing: widened to 0.5 s they still
+# failed once in the -P 16 pass on Linux CI (polluted-env run, 2026-12-04).
 # Caveat: serial removes contention from this suite only. A runner busy
 # with something else can still miss a window; the fix then is a wider
 # window in the case, not a retry.
-SERIAL_CATEGORIES=" job_label cmdsub_jobs issue13_bg_pid issue17_signal_report issue18_job_numbers issue27_job_pgrp wait_reports "
+SERIAL_CATEGORIES=" job_label regress_jobs_timing cmdsub_jobs issue13_bg_pid issue17_signal_report issue18_job_numbers issue27_job_pgrp wait_reports "
 rm -f "$RUN_DIR/queue.txt" "$RUN_DIR/queue_serial.txt"
 : > "$RUN_DIR/queue.txt"
 : > "$RUN_DIR/queue_serial.txt"

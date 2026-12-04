@@ -1,0 +1,4 @@
+true & sleep 1; jobs; wait $!; echo rc=$?
+true & sleep 1; jobs; echo --; jobs; echo end
+sleep 1.5 & jobs | grep -c Running; wait; echo end
+sleep 0.02 & sleep 1 & wait -n; echo wn=$?
