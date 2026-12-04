@@ -37,6 +37,9 @@ on:
     - cron: '0 5 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: platforms-${{ github.ref }}
   cancel-in-progress: true
