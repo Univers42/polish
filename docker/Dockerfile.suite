@@ -31,15 +31,20 @@ RUN /bin/bash /tmp/build_oracle.sh /opt/bash-5.3.9 \
 ENV PATH=/opt/bash-5.3.9/bin:$PATH
 ENV HELLISH_ORACLE=/opt/bash-5.3.9
 
+# Non-root (S6471): the build and the tests need no privilege, and a user
+# that cannot write outside /hellish keeps a stray test from touching the image.
+RUN useradd -m -s /bin/bash tester \
+	&& mkdir /hellish && chown tester:tester /hellish
+USER tester
 WORKDIR /hellish
-COPY Makefile Makefile
-COPY mk/ mk/
-COPY src/ src/
-COPY incs/ incs/
-COPY vendor/ vendor/
-COPY tests/ tests/
-COPY tools/ tools/
-COPY share/ share/
+COPY --chown=tester:tester Makefile Makefile
+COPY --chown=tester:tester mk/ mk/
+COPY --chown=tester:tester src/ src/
+COPY --chown=tester:tester incs/ incs/
+COPY --chown=tester:tester vendor/ vendor/
+COPY --chown=tester:tester tests/ tests/
+COPY --chown=tester:tester tools/ tools/
+COPY --chown=tester:tester share/ share/
 
 ARG BUILD_FLAGS="OPT=1 SAFE=1"
 RUN make fclean >/dev/null 2>&1 || true; make all ${BUILD_FLAGS}

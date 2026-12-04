@@ -22,16 +22,21 @@ RUN set -eux; \
 		bash dash zsh mksh ksh yash busybox fish; \
 	rm -rf /var/lib/apt/lists/*
 
+# Non-root (S6471): the build and the tests need no privilege, and a user
+# that cannot write outside /hellish keeps a stray test from touching the image.
+RUN useradd -m -s /bin/bash tester \
+	&& mkdir /hellish && chown tester:tester /hellish
+USER tester
 WORKDIR /hellish
-COPY Makefile Makefile
-COPY mk/ mk/
-COPY src/ src/
-COPY incs/ incs/
-COPY vendor/ vendor/
-COPY tests/ tests/
-COPY tools/ tools/
-COPY share/ share/
-COPY bench/ bench/
+COPY --chown=tester:tester Makefile Makefile
+COPY --chown=tester:tester mk/ mk/
+COPY --chown=tester:tester src/ src/
+COPY --chown=tester:tester incs/ incs/
+COPY --chown=tester:tester vendor/ vendor/
+COPY --chown=tester:tester tests/ tests/
+COPY --chown=tester:tester tools/ tools/
+COPY --chown=tester:tester share/ share/
+COPY --chown=tester:tester bench/ bench/
 
 # Optimised, libc-allocator binary -- the same combination `make bench` times,
 # so the numbers here are the real hellish, not the ASan/debug build.
