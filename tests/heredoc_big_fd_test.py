@@ -2,12 +2,10 @@
 """Regression: a >= 64 KiB heredoc/herestring must survive exec when its
 backing fd already is the redirect target.
 
-THE BUG: tmp_mkstemp opens the scratch file O_CLOEXEC. With stdin closed
-(`<&-`) the file lands on fd 0, so `wc -c <<< "$big"` skipped dup2
-(src == dst), FD_CLOEXEC stayed set, and the exec'd child had no stdin.
-
-THE FIX: apply_redir_now clears FD_CLOEXEC when the fd already is the
-target (src/execution/fd_keep.c).
+A scratch fd that already is the redirect target (stdin closed, so the
+file lands on fd 0) must reach the exec'd child. Scratch fds are plain
+mkstemp fds (inheritable), exactly as bash and main; this pins that no
+FD_CLOEXEC sneaks in (#412 is the separate in-process leak of fd >= 3).
 
 Usage: python3 heredoc_big_fd_test.py /path/to/shell
 """

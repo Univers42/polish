@@ -10,18 +10,17 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#define _GNU_SOURCE
 #include "libft.h"
 #include "sys.h"
 #include "helpers.h"
 #include <errno.h>
-#include <fcntl.h>
 #include <stdlib.h>
 #include <unistd.h>
 
 /* One attempt: `name` (a template ending in XXXXXX) in `dir`, O_EXCL,
-   mode 0600, O_CLOEXEC so the descriptor cannot leak into a child. Its
-   path is left in buf. ENAMETOOLONG when it does not fit in cap --
+   mode 0600. The descriptor stays inheritable, as before: #412 (a
+   redirect on fd >= 3 is never undone in-process) must not become
+   visible to children through this change. Its path is left in buf. ENAMETOOLONG when it does not fit in cap --
    checked before buf[len - 1] is read, since ft_strlcpy returns
    strlen(dir), which a long dir puts past the buffer. */
 static int	mkstemp_in(const char *dir, char *buf, size_t cap,
@@ -36,7 +35,7 @@ static int	mkstemp_in(const char *dir, char *buf, size_t cap,
 		len = ft_strlcat(buf, "/", cap);
 	if (len >= cap || ft_strlcat(buf, name, cap) >= cap)
 		return (errno = ENAMETOOLONG, -1);
-	return (mkostemp(buf, O_CLOEXEC));
+	return (mkstemp(buf));
 }
 
 /* Create a scratch file in `dir` (already vetted by tmp_dir /
