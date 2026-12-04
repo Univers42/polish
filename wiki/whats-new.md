@@ -1,4 +1,26 @@
-# What's new in 3.4
+# What's new in 3.5
+
+polish runs on **macOS 13 or later**, on Apple silicon and Intel, and installs
+with the same one-liner as on Linux.
+[What came in 3.4](#what-came-in-34) follows further down.
+
+!!! tip "Get it"
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/Univers42/polish/main/install.sh | sh
+    ```
+
+| Banner row | What it means |
+|---|---|
+| `macOS` | Releases publish `polish-darwin-arm64` and `polish-darwin-x86_64`. They need only system libraries (GNU readline is linked in), are signed ad hoc and run on macOS 13 and later. |
+| `install.sh` | The one-liner picks the Mac binary (arm64 under Rosetta), checks its sha256 with `shasum`, clears the download quarantine and reads your login shell from Directory Services. |
+| `Homebrew` | polish doesn't read `~/.zprofile`, so the installer writes `brew shellenv`'s values into a managed block in `~/.polishrc`. Uninstalling removes it. |
+
+`update` can't replace a macOS binary yet
+([#222](https://github.com/Univers42/polish/issues/222)); re-run the one-liner
+to upgrade.
+
+## What came in 3.4
 
 hellish is now **polish**. 3.4 renames the shell everywhere a new user sees
 it: the command, the config files, the `POLISH_*` settings and the
@@ -15,7 +37,7 @@ hellish install keeps working without edits.
     curl -fsSL https://raw.githubusercontent.com/Univers42/polish/main/install.sh | sh
     ```
 
-## Coming from hellish
+### Coming from hellish
 
 `update --now` replaces the binary where it already is, so your login shell,
 `/etc/shells` and `$SHELL` keep the `hellish` path. An updater from 3.3 or
@@ -48,7 +70,7 @@ and the old file silently stops loading. To switch, rename it:
 What did not move: the history file, the npm package (`hellish-shell`, which
 still installs a `hellish` command), and the container image names.
 
-## The banner
+### The banner
 
 This is the table from the welcome banner, explained.
 
@@ -58,7 +80,7 @@ This is the table from the welcome banner, explained.
 | `POLISH_*` your settings | `POLISH_AUTOSUGGEST=1` and the rest, set in it or exported |
 | `rc.d/*.sh` loaded like .hsh | a [module](#module-names) may end in `.sh`, or have no extension |
 
-## Module names
+### Module names
 
 In `rc.d/`, `after.d/`, `plugins/` and `themes/`, polish loads:
 

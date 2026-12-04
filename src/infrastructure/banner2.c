@@ -13,7 +13,7 @@
 #include "banner_private.h"
 #include "shell.h"
 
-/* One row of "What's new in 3.4": a name, in code-yellow, then what it
+/* One row of "What's new in 3.5": a name, in code-yellow, then what it
    is, in muted grey -- the shape of "Getting started". Every row fits the
    32 columns the right column has on an 80-column terminal; keys are
    padded to ten. No row names hellish: a new user never had it. Someone
@@ -24,10 +24,10 @@
    Returns 0 past the last row. */
 static int	news_row(char *dst, int n)
 {
-	static const char	*keys[] = {".polishrc ", "POLISH_*  ", "rc.d/*.sh ",
+	static const char	*keys[] = {"macOS     ", "install.sh", "Homebrew  ",
 		NULL};
-	static const char	*what[] = {"your config file", "your settings",
-		"loaded like .hsh"};
+	static const char	*what[] = {"arm64 and Intel",
+		"works on a Mac", "kept at login"};
 
 	if (!keys[n])
 		return (0);
@@ -43,7 +43,7 @@ static void	news_block(const char **r, int *i, char nw[][192])
 	int	m;
 
 	r[(*i)++] = "\033[1;48;5;209;38;5;236m NEW \033[0m "
-		"\033[1;38;5;81mWhat's new in 3.4\033[0m";
+		"\033[1;38;5;81mWhat's new in 3.5\033[0m";
 	r[(*i)++] = "";
 	m = 0;
 	while (news_row(nw[m], m))

@@ -162,7 +162,7 @@ def main():
     check("user dir: the banner adds it, silently",
           is_link_to_hellish(os.path.join(d, "polish"))
           and "no polish command" not in out, out[-600:])
-    check("the banner is the 3.4 one", "What's new in 3.4" in out, out[-900:])
+    check("the banner is the current one", "What's new in 3.5" in out, out[-900:])
     check("the banner names no hellish (a new user never had it)",
           "hellish" not in out, out[-900:])
 
