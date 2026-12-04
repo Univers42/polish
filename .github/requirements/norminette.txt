@@ -1,0 +1,10 @@
+# Hash-pinned for `pip install --require-hashes` (Scorecard PinnedDependencies).
+# Regenerate: bump the pin, then rerun `pip install --dry-run --report` + the PyPI hashes
+# for every file of each version. Caveat: transitive pins are resolved for CPython 3.12 on
+# linux x86_64; another interpreter may need packages missing here.
+argparse==1.4.0 \
+    --hash=sha256:62b089a55be1d8949cd2bc7e0df0bddb9e028faefc8c32038cc84862aefdd6e4 \
+    --hash=sha256:c31647edb69fd3d465a847ea3157d37bed1f95f19760b11a47aa91c04b666314
+norminette==3.3.59 \
+    --hash=sha256:a44c0c3c3d3e0664fcf16d6f7a8c80198dc79f49cecbf58aefb014b6c1dd7dde \
+    --hash=sha256:f56426b790d1c30931cc3c69bbec48f3c924a7773655aea288a14bbbbf9a3029

@@ -156,7 +156,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential libreadline-dev git ca-certificates clang python3 python3-pip
-          python3 -m pip install --quiet --only-binary :all: pyte==0.8.2 || true
+          python3 -m pip install --quiet --only-binary :all: --require-hashes -r .github/requirements/pyte.txt || true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -188,7 +188,7 @@ jobs:
           python-version: '3.x'
       - name: Install norminette
         run: |
-          pip install --quiet --only-binary :all: norminette==3.3.59
+          pip install --quiet --only-binary :all: --require-hashes -r .github/requirements/norminette.txt
       - name: norminette src incs
         run: |
           # norminette exits non-zero on NOTICES too (e.g. GLOBAL_VAR_DETECTED on
@@ -383,7 +383,7 @@ jobs:
           # still runs its two model-free oracles, but the strongest one --
           # "Up then Down restores the screen exactly" -- is skipped.
           sudo apt-get install -y build-essential libreadline-dev python3 python3-pip strace
-          python3 -m pip install --quiet --only-binary :all: pyte==0.8.2
+          python3 -m pip install --quiet --only-binary :all: --require-hashes -r .github/requirements/pyte.txt
       - uses: ./.github/actions/oracle
       - name: Build
         run: make re > build.log 2>&1 || { sed 's/\x1b\[[0-9;]*[A-Za-z]//g' build.log | tail -80; exit 1; }
