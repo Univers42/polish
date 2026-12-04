@@ -1,0 +1,49 @@
+# Keeps the SHA-pinned actions, digest-pinned base images and npm package
+# current. Pins stop silent upstream changes; this is what makes updating
+# them a reviewed PR instead of a chore nobody does. Weekly and grouped so
+# a week of bumps is one small PR per ecosystem.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/oracle"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: docker
+    directories:
+      - "/"
+      - "/docker"
+    schedule:
+      interval: weekly
+    groups:
+      docker-base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(docker)"
+
+  - package-ecosystem: npm
+    directory: "/npm"
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(npm)"
+
+  - package-ecosystem: gitsubmodule
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      submodules:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(submodules)"
