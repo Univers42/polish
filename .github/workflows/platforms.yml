@@ -85,7 +85,7 @@ jobs:
           - { label: "opensuse tumbleweed",    base: "opensuse/tumbleweed", cc: gcc,   flags: "OPT=1 SAFE=1" }
           - { label: "void linux · gcc",       base: "ghcr.io/void-linux/void-linux:latest-full-x86_64", cc: gcc, flags: "OPT=1 SAFE=1" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       # libft declares the nested ft_malloc submodule `update = none`, so
@@ -122,7 +122,7 @@ jobs:
       matrix:
         cc: [gcc, clang]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       - name: Install deps
@@ -157,7 +157,7 @@ jobs:
           fi
       - name: Upload the suite log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arm64-${{ matrix.cc }}-suite-log
           path: suite.log
@@ -206,7 +206,7 @@ jobs:
       HELLISH_NO_BANNER: 1
       HELLISH_NO_UPDATE_CHECK: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       - name: Install GNU readline
@@ -263,10 +263,10 @@ jobs:
     continue-on-error: true
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
-      - uses: Vampire/setup-wsl@v6
+      - uses: Vampire/setup-wsl@887f39deb6c0976365e546926fe66f41b77d65ff # v6.1.0
         id: wsl
         with:
           distribution: Ubuntu-22.04

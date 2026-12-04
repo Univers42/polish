@@ -40,7 +40,7 @@ jobs:
       HELLISH_NO_BANNER: 1
       HELLISH_NO_UPDATE_CHECK: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       - name: Check the runner matches the asset name
@@ -52,7 +52,7 @@ jobs:
       # So readline is built from the pinned official tarball instead.
       - name: Restore static readline
         id: rl
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/readline-static
           key: readline-static-${{ runner.arch }}-${{ hashFiles('tools/build_readline_macos.sh') }}
@@ -130,7 +130,7 @@ jobs:
             exit 1
           }
           tail -2 golden.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos-${{ matrix.arch }}
           path: |
@@ -189,7 +189,7 @@ jobs:
     needs: [macos, linux_arm]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       # The published asset is the STATIC musl binary, not `make OPT=1 all`.
@@ -257,7 +257,7 @@ jobs:
             /h -c 'echo ok $((20 + 22))'
           docker run --rm -v "$PWD/polish-linux-x86_64:/h:ro" alpine:latest \
             /h -c 'echo ok $((20 + 22))'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: macos-*
           merge-multiple: true
@@ -285,7 +285,7 @@ jobs:
             polish-darwin-arm64.sha256 polish-darwin-x86_64.sha256
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
             polish-linux-x86_64
@@ -335,8 +335,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           registry-url: 'https://registry.npmjs.org'
@@ -385,7 +385,7 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
       - name: Guard
@@ -402,7 +402,7 @@ jobs:
           fi
       - name: Log in to Docker Hub
         if: steps.guard.outputs.go == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
