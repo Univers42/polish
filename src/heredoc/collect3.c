@@ -16,20 +16,34 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 
 /* Large-body fallback: an unlinked O_RDWR temp file (anonymous-file
    semantics -- no fname kept, no teardown unlink possible or needed).
    The directory comes from the shell's TMPDIR resolver (bash parity: an
-   unusable $TMPDIR falls back to /tmp); O_EXCL creation prevents symlink
-   clobber and races. */
+   unusable $TMPDIR falls back to /tmp, which tmp_mkstemp also does when
+   dir + name does not fit); O_EXCL creation prevents symlink clobber and
+   races. Failure is reported and returned as -1 so the command fails the
+   way a failed `<file` does; it must not take the whole shell down (bash
+   runs it). `dir` is kept in a local and errno saved before anything can
+   clobber it, so the message names the real cause. */
 static int	hdoc_file_backing(t_shell *state, t_string *body)
 {
-	char	*path;
-	int		fd;
+	char		*path;
+	const char	*dir;
+	int			fd;
+	int			err;
 
-	path = tmp_mkstemp_heap(tmp_dir(state), "polish_hdoc_XXXXXX", &fd);
+	dir = tmp_dir(state);
+	path = tmp_mkstemp_heap(dir, "polish_hdoc_XXXXXX", &fd);
 	if (!path)
-		critical_error_errno_ctx((char *)tmp_dir(state));
+	{
+		err = errno;
+		ft_eprintf("%s: %s: cannot create temp file for here-document: %s\n",
+			state->ctx, dir, strerror(err));
+		return (-1);
+	}
 	unlink(path);
 	xfree(path);
 	ft_assert(write_to_file((char *)body->ctx, fd) == 0);

@@ -19,14 +19,13 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-/* Create a scratch file `name` (a template ending in XXXXXX) in `dir`
-   (already vetted by tmp_dir / tmp_dir_valid), O_EXCL, mode 0600, and
-   O_CLOEXEC so the descriptor cannot leak into a child. Its path is left
-   in buf. Returns the open fd, or -1 (errno set; ENAMETOOLONG when it
-   does not fit in cap -- checked before buf[len - 1] is read, since
-   ft_strlcpy returns strlen(dir), which a long dir puts past the
-   buffer). */
-int	tmp_mkstemp(const char *dir, char *buf, size_t cap, const char *name)
+/* One attempt: `name` (a template ending in XXXXXX) in `dir`, O_EXCL,
+   mode 0600, O_CLOEXEC so the descriptor cannot leak into a child. Its
+   path is left in buf. ENAMETOOLONG when it does not fit in cap --
+   checked before buf[len - 1] is read, since ft_strlcpy returns
+   strlen(dir), which a long dir puts past the buffer. */
+static int	mkstemp_in(const char *dir, char *buf, size_t cap,
+		const char *name)
 {
 	size_t	len;
 
@@ -40,6 +39,27 @@ int	tmp_mkstemp(const char *dir, char *buf, size_t cap, const char *name)
 	return (mkostemp(buf, O_CLOEXEC));
 }
 
+/* Create a scratch file in `dir` (already vetted by tmp_dir /
+   tmp_dir_valid). bash falls back to /tmp when the chosen directory
+   cannot hold the file (a 1010-char $TMPDIR vetted fine, yet
+   dir + "/name" exceeds PATH_MAX), so a path-shaped failure retries once
+   in TMP_DIR; buf must hold TMP_DIR + name too. Returns the open fd, or
+   -1 with the errno of the last attempt.
+   Caveat: ENOSPC / EMFILE are not retried -- another directory would not
+   help. */
+int	tmp_mkstemp(const char *dir, char *buf, size_t cap, const char *name)
+{
+	int	fd;
+
+	fd = mkstemp_in(dir, buf, cap, name);
+	if (fd >= 0 || ft_strcmp(dir, TMP_DIR) == 0)
+		return (fd);
+	if (errno != ENAMETOOLONG && errno != ENOENT && errno != EACCES
+		&& errno != ENOTDIR)
+		return (fd);
+	return (mkstemp_in(TMP_DIR, buf, cap, name));
+}
+
 /* tmp_mkstemp with the path on the heap, sized to fit: callers sit on
    recursive frames ($(..) inside $(..)) where a PATH_MAX array per level
    is stack the fast path should not spend. The caller xfree()s the path
@@ -49,7 +69,7 @@ char	*tmp_mkstemp_heap(const char *dir, const char *name, int *fd)
 	size_t	cap;
 	char	*path;
 
-	cap = ft_strlen(dir) + ft_strlen(name) + 2;
+	cap = ft_strlen(dir) + ft_strlen(TMP_DIR) + ft_strlen(name) + 2;
 	path = xmalloc(cap);
 	if (!path)
 		return (*fd = -1, NULL);
