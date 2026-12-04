@@ -21,6 +21,10 @@ silicon and Intel, installed with the same one-liner as on Linux:
   libraries (GNU readline is linked in statically), are signed ad hoc,
   and are built for macOS 13. Before publishing, the release workflow
   runs the full golden suite against each signed binary.
+- **Linux on ARM.** Releases also publish `polish-linux-aarch64`
+  (Raspberry Pi, Graviton, Ampere), the same fully static build as
+  x86_64, built natively on arm64 and checked on Debian 11, Ubuntu 24.04
+  and Alpine. The one-liner picks it, and `update` finds it.
 - **The installer handles macOS.** It picks the right binary (the arm64
   one under Rosetta), checks it with `shasum`, clears the download
   quarantine, and reads your login shell from Directory Services.

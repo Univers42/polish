@@ -138,9 +138,55 @@ jobs:
             polish-darwin-${{ matrix.arch }}.sha256
           if-no-files-found: error
 
+  # Linux aarch64 (Raspberry Pi, Graviton, Ampere): the same static musl
+  # build as the x86_64 one in `binary`, on GitHub's native arm64 runner so
+  # no qemu is involved. Both names, as for x86_64: a hellish <= 3.3
+  # updater on aarch64 asks for hellish-linux-aarch64, 3.4.0+ for polish-.
+  linux_arm:
+    name: Linux aarch64 binary
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Check the runner matches the asset name
+        run: |
+          set -eux
+          [ "$(uname -m)" = aarch64 ]
+      - name: Build the static release binary
+        run: make static-verify
+      - name: Stage polish-linux-aarch64 + checksums (both names)
+        run: |
+          set -eux
+          src=dist/polish-linux-arm64
+          [ -s "$src" ] || { echo "no static binary in dist/" >&2; exit 1; }
+          cp "$src" polish-linux-aarch64
+          cp "$src" hellish-linux-aarch64
+          file polish-linux-aarch64
+          sha256sum polish-linux-aarch64 > polish-linux-aarch64.sha256
+          sha256sum hellish-linux-aarch64 > hellish-linux-aarch64.sha256
+          cat polish-linux-aarch64.sha256 hellish-linux-aarch64.sha256
+      - name: The asset runs on an old glibc and with no readline
+        run: |
+          set -eux
+          for img in debian:11-slim ubuntu:24.04 alpine:latest; do
+            docker run --rm -v "$PWD/polish-linux-aarch64:/h:ro" "$img" \
+              /h -c 'echo ok $((20 + 22))'
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-aarch64
+          path: |
+            polish-linux-aarch64
+            polish-linux-aarch64.sha256
+            hellish-linux-aarch64
+            hellish-linux-aarch64.sha256
+          if-no-files-found: error
+
   binary:
     name: build binary + GitHub release
-    needs: macos
+    needs: [macos, linux_arm]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -215,20 +261,27 @@ jobs:
         with:
           pattern: macos-*
           merge-multiple: true
-      # The gate before publishing: all eight binary assets present and
-      # non-empty, the two Linux binaries identical, each checksum matching.
-      - name: All eight binary assets exist and agree
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-aarch64
+      # The gate before publishing: all twelve binary assets present and
+      # non-empty, each pair of Linux names identical, each checksum matching.
+      - name: All twelve binary assets exist and agree
         run: |
           set -eux
           for f in polish-linux-x86_64 polish-linux-x86_64.sha256 \
                    hellish-linux-x86_64 hellish-linux-x86_64.sha256 \
+                   polish-linux-aarch64 polish-linux-aarch64.sha256 \
+                   hellish-linux-aarch64 hellish-linux-aarch64.sha256 \
                    polish-darwin-arm64 polish-darwin-arm64.sha256 \
                    polish-darwin-x86_64 polish-darwin-x86_64.sha256 \
                    hellish-install-bundle.tar.gz; do
             [ -s "$f" ] || { echo "missing release asset: $f" >&2; exit 1; }
           done
           cmp polish-linux-x86_64 hellish-linux-x86_64
+          cmp polish-linux-aarch64 hellish-linux-aarch64
           sha256sum -c polish-linux-x86_64.sha256 hellish-linux-x86_64.sha256 \
+            polish-linux-aarch64.sha256 hellish-linux-aarch64.sha256 \
             polish-darwin-arm64.sha256 polish-darwin-x86_64.sha256
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -239,6 +292,10 @@ jobs:
             polish-linux-x86_64.sha256
             hellish-linux-x86_64
             hellish-linux-x86_64.sha256
+            polish-linux-aarch64
+            polish-linux-aarch64.sha256
+            hellish-linux-aarch64
+            hellish-linux-aarch64.sha256
             polish-darwin-arm64
             polish-darwin-arm64.sha256
             polish-darwin-x86_64
@@ -253,7 +310,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
       # ...and after: an upload that silently dropped one is caught here,
       # not by the first updater that 404s on it.
-      - name: The published release carries all eight binary assets
+      - name: The published release carries all twelve binary assets
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -264,6 +321,8 @@ jobs:
           printf '%s\n' "$names"
           for f in polish-linux-x86_64 polish-linux-x86_64.sha256 \
                    hellish-linux-x86_64 hellish-linux-x86_64.sha256 \
+                   polish-linux-aarch64 polish-linux-aarch64.sha256 \
+                   hellish-linux-aarch64 hellish-linux-aarch64.sha256 \
                    polish-darwin-arm64 polish-darwin-arm64.sha256 \
                    polish-darwin-x86_64 polish-darwin-x86_64.sha256; do
             printf '%s\n' "$names" | grep -qxF "$f" \

@@ -14,8 +14,9 @@ throwaway HOME (never the real HOME, never sudo, never system mode):
   2. a corrupted .sha256 is refused and installs nothing;
   3. with neither sha256sum nor shasum on PATH it refuses, never skips;
   4. asset selection: Linux x86_64 keeps polish-linux-x86_64 + the legacy
-     hellish-linux-x86_64 fallback, Darwin picks per arch, Rosetta picks
-     arm64, anything else keeps the build-from-source message.
+     hellish-linux-x86_64 fallback, Linux aarch64 gets the same pair for
+     aarch64 (from 3.5.0), Darwin picks per arch, Rosetta picks arm64,
+     anything else keeps the build-from-source message.
 Part 4 uses the test-only POLISH_UNAME_S / POLISH_UNAME_M /
 POLISH_PROC_TRANSLATED / POLISH_ASSET_ONLY knobs of install.sh and runs on
 any OS; parts 1-3 need a real Mac and SKIP elsewhere.
@@ -83,7 +84,11 @@ def test_asset_selection(script):
     rc, out, _ = asset_pick(script, "Darwin", "x86_64", "1")
     check(out.split() == ["polish-darwin-arm64"],
           "Darwin x86_64 under Rosetta takes arm64", out)
-    for osname, arch in (("Linux", "aarch64"), ("FreeBSD", "amd64")):
+    for arch in ("aarch64", "arm64"):
+        rc, out, _ = asset_pick(script, "Linux", arch)
+        check(out == "polish-linux-aarch64 hellish-linux-aarch64" and rc == 0,
+              "Linux %s (polish + legacy fallback)" % arch, out)
+    for osname, arch in (("FreeBSD", "amd64"), ("Linux", "riscv64")):
         rc, out, err = asset_pick(script, osname, arch)
         check(rc == 1 and "build from source" in err and out == "",
               "%s/%s keeps the build-from-source message" % (osname, arch),
