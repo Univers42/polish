@@ -30,7 +30,7 @@ trap 'rm -rf "$SRC"' EXIT
 
 cd "$SRC"
 printf "  fetching bash-%s\n" "$BASE_VERSION" >&2
-curl -sLO "https://ftp.gnu.org/gnu/bash/bash-$BASE_VERSION.tar.gz"
+curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sLO "https://ftp.gnu.org/gnu/bash/bash-$BASE_VERSION.tar.gz"
 tar xzf "bash-$BASE_VERSION.tar.gz"
 cd "bash-$BASE_VERSION"
 
@@ -40,7 +40,7 @@ printf "  applying patches 001..%03d\n" "$PATCH_COUNT" >&2
 i=1
 while [ "$i" -le "$PATCH_COUNT" ]; do
 	p=$(printf 'bash53-%03d' "$i")
-	curl -sL "https://ftp.gnu.org/gnu/bash/bash-$BASE_VERSION-patches/$p" \
+	curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sL "https://ftp.gnu.org/gnu/bash/bash-$BASE_VERSION-patches/$p" \
 		| patch -p0 >/dev/null
 	i=$((i + 1))
 done

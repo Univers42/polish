@@ -22,14 +22,14 @@ fi
 
 if [ ! -x .bin/hyperfine ] && ! command -v hyperfine >/dev/null; then
     echo "fetch: hyperfine" >&2
-    curl -sL -o .bin/hf.tgz https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-x86_64-unknown-linux-musl.tar.gz
+    curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sL -o .bin/hf.tgz https://github.com/sharkdp/hyperfine/releases/download/v1.19.0/hyperfine-v1.19.0-x86_64-unknown-linux-musl.tar.gz
     tar xzf .bin/hf.tgz -C .bin --strip-components=1 --wildcards '*/hyperfine'
     rm .bin/hf.tgz
 fi
 
 if [ ! -f workloads/hello-2.12.1/configure ]; then
     echo "fetch: GNU hello (configure workload)" >&2
-    curl -sL -o workloads/hello.tgz https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz
+    curl --proto "=https" --proto-redir "=https" --tlsv1.2 -sL -o workloads/hello.tgz https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz
     tar xzf workloads/hello.tgz -C workloads
     rm workloads/hello.tgz
 fi
