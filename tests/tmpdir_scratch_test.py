@@ -8,8 +8,10 @@ and the feature still behaves:
 
   herestring (>= 60000 bytes, the file-backed path): works with a private
       TMPDIR and leaves nothing behind. An unusable TMPDIR (missing,
-      relative, a file, longer than PATH_MAX) falls back to /tmp exactly
-      like bash's get_tmpdir(): same output, rc 0. TMPDIR assigned inside
+      relative, a file, longer than PATH_MAX) falls back to /tmp: same
+      output and rc 0 as bash. (bash itself would USE a relative writable
+      TMPDIR; we reject it on purpose, a relative scratch dir changes
+      meaning with cd. Only the file location differs, not the output.) TMPDIR assigned inside
       the script, exported or not, is honoured (bash reads the variable).
   $(..) capture: output round-trips and the private dir stays empty.
   fc -e: the editor receives a path inside TMPDIR (a pty is needed, history
@@ -76,8 +78,9 @@ def test_herestring(priv):
 
 
 def test_unusable_tmpdir(priv):
-    """bash's get_tmpdir() ignores a TMPDIR that is not an absolute,
-    writable directory and uses /tmp: the herestring still works."""
+    """We ignore a TMPDIR that is not an absolute, writable directory and
+    use /tmp (bash does the same except for a relative writable one, which
+    it uses; the output is identical): the herestring still works."""
     script = "v=%s; cat <<< \"$v\" | wc -c; echo rc=$?" % BIG
     plain = os.path.join(os.path.dirname(priv), "plainfile")
     open(plain, "w").close()
@@ -150,7 +153,7 @@ def test_fc(base, priv):
 def test_long_tmpdir():
     """A TMPDIR of exactly PATH_MAX + 1 bytes used to be indexed at
     buf[PATH_MAX] (ASan redzone) before the length check; it is now
-    rejected like bash does and the shell falls back to /tmp, so the
+    rejected and the shell falls back to /tmp, so the
     herestring prints its full 70001 bytes with no sanitizer report."""
     long_dir = "/" + "d" * os.pathconf("/", "PC_PATH_MAX")
     for label, script, want in (

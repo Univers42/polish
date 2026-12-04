@@ -14,19 +14,21 @@
 #include "sys.h"
 #include "shell.h"
 #include "helpers.h"
+#include "env.h"
 #include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-char	*env_expand(t_shell *state, char *key);
-
-/* Where the shell's scratch files live, decided as bash's get_tmpdir()
-   does: $TMPDIR is used only when it is an absolute path no longer than
+/* Where the shell's scratch files live, modelled on bash's get_tmpdir():
+   $TMPDIR is used only when it is an absolute path no longer than
    PATH_MAX naming a directory the process can write into and search;
    anything else (unset, empty, relative, missing, a file, read-only,
    over-long) falls back to TMP_DIR. An unusable $TMPDIR degrades to /tmp
    instead of failing the herestring / $(..) / fc that needed a scratch
-   file, which is what bash prints too.
+   file, and the output matches bash's.
+   Deliberate divergence: bash USES a relative, writable $TMPDIR. We
+   reject it as hardening, because a relative scratch dir changes meaning
+   with every `cd` and would let a script's cwd pick where files land.
    Caveat: checked at call time; the directory can still vanish or change
    mode before mkostemp runs, which then fails normally. */
 const char	*tmp_dir_valid(const char *dir)
