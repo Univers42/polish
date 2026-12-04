@@ -32,6 +32,9 @@ static const char	*apply_error(int code)
 		return ("the checksum did NOT match — download rejected");
 	if (code == 4)
 		return ("the downloaded binary would not run here");
+	if (code == 7)
+		return ("no temporary file could be created for the download "
+			"(check TMPDIR and free space)");
 	if (code == 6)
 		return ("the install reported success but the binary did not change");
 	return ("the binary could not be put in place — the elevated `install` "

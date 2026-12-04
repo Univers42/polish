@@ -11,6 +11,9 @@
 /* ************************************************************************** */
 
 #include "update.h"
+#include "brand.h"
+#include "helpers.h"
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -67,12 +70,13 @@ static int	first_field(const char *path, char *out, size_t n)
 static int	sha256_of(const char *path, char *out, size_t n)
 {
 	char		buf[256];
-	char		*argv[3];
+	char		*argv[4];
 	size_t		i;
 
 	argv[0] = "sha256sum";
-	argv[1] = (char *)path;
-	argv[2] = NULL;
+	argv[1] = "--";
+	argv[2] = (char *)path;
+	argv[3] = NULL;
 	if (update_capture(argv, buf, sizeof(buf)) <= 0)
 		return (0);
 	i = 0;
@@ -85,24 +89,39 @@ static int	sha256_of(const char *path, char *out, size_t n)
 	return (i == 64);
 }
 
+/* Download the published checksum into a private scratch file and read
+   the hash out of it. The file is made by mkostemp in the vetted TMPDIR
+   (bash's rule): the former `<file>.sha256` sidecar had a predictable
+   name next to the binary, so a planted symlink there redirected curl's
+   write. Every path out unlinks it; the hash lives on in `want`. */
+static int	fetch_want(const char *url, char *want, size_t n)
+{
+	char	sumfile[1024];
+	int		fd;
+	int		ok;
+
+	fd = tmp_mkstemp(tmp_dir_valid(getenv("TMPDIR")), sumfile,
+			sizeof(sumfile), BRAND_NAME "-sum-XXXXXX");
+	if (fd < 0)
+		return (0);
+	close(fd);
+	ok = update_download(url, sumfile, 32) && first_field(sumfile, want, n);
+	unlink(sumfile);
+	return (ok);
+}
+
 int	update_verify_sha(const char *tag, const char *asset, const char *file)
 {
 	char	url[1024];
-	char	sumfile[1024];
 	char	want[128];
 	char	got[128];
 
-	ft_strlcpy(sumfile, file, sizeof(sumfile));
-	ft_strlcat(sumfile, ".sha256", sizeof(sumfile));
 	ft_strlcpy(url, asset, sizeof(url));
 	ft_strlcat(url, ".sha256", sizeof(url));
 	if (!update_asset_url(tag, url, url + 512, sizeof(url) - 512))
 		return (-1);
-	if (!update_download(url + 512, sumfile, 32))
-		return (unlink(sumfile), -1);
-	if (!first_field(sumfile, want, sizeof(want)))
-		return (unlink(sumfile), -1);
-	unlink(sumfile);
+	if (!fetch_want(url + 512, want, sizeof(want)))
+		return (-1);
 	if (!sha256_of(file, got, sizeof(got)))
 		return (0);
 	return (ft_strcmp(want, got) == 0);

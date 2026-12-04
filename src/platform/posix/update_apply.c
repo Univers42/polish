@@ -57,7 +57,7 @@ static int	validate_binary(const char *path, const char *want)
    replacement from no replacement at all. */
 static int	move_into_place(const char *tmp, const char *target, int sudo)
 {
-	char *const	argv[] = {"sudo", "install", "-m", "755",
+	char *const	argv[] = {"sudo", "install", "-m", "755", "--",
 		(char *)tmp, (char *)target, NULL};
 	int			st;
 
@@ -100,7 +100,8 @@ static int	tmp_path(const char *target, char *out, size_t n, int sudo)
 
 	if (sudo)
 	{
-		fd = tmp_mkstemp(out, n, BRAND_NAME "-update-XXXXXX");
+		fd = tmp_mkstemp(tmp_dir_valid(getenv("TMPDIR")), out, n,
+				BRAND_NAME "-update-XXXXXX");
 		if (fd < 0)
 			return (0);
 		return (close(fd), 1);
@@ -114,7 +115,8 @@ static int	tmp_path(const char *target, char *out, size_t n, int sudo)
    Returns 0 on success or a step code: 1 no asset for this platform,
    2 download failed, 3 checksum REJECTED, 4 the binary would not run,
    5 the replacement itself failed, 6 the replacement reported success but
-   the installed binary still answers with the old version.
+   the installed binary still answers with the old version, 7 no staging
+   file could be created.
 
    Step 6 is the one that is not paranoia. Every earlier step judges its own
    mechanism; only this one judges the OUTCOME, by asking the binary now at
@@ -130,9 +132,10 @@ int	update_apply(const char *tag, const char *target, int sudo)
 	int		sha;
 
 	if (!update_asset_name(asset, sizeof(asset))
-		|| !update_asset_url(tag, asset, url, sizeof(url))
-		|| !tmp_path(target, tmp, sizeof(tmp), sudo))
+		|| !update_asset_url(tag, asset, url, sizeof(url)))
 		return (1);
+	if (!tmp_path(target, tmp, sizeof(tmp), sudo))
+		return (7);
 	if (!update_download(url, tmp, 1024))
 		return (unlink(tmp), 2);
 	sha = update_verify_sha(tag, asset, tmp);
