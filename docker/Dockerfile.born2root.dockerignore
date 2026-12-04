@@ -10,3 +10,11 @@ tests/born2root/disk_images/
 tests/born2root/*.iso
 tests/born2root/debian_iso_extract/
 tests/born2root/dist/
+
+# Secrets never belong in the image layers (S6470: COPY . . is recursive).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*

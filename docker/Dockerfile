@@ -11,7 +11,7 @@
 #   docker build -f docker/Dockerfile --build-arg BASE=fedora:41 \
 #                --build-arg CC=clang .  # one distro, one compiler
 # ============================================================================
-ARG BASE=debian:stable-slim
+ARG BASE=debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 FROM ${BASE}
 
 # Minimal build + runtime deps for whichever distro this is: a C toolchain

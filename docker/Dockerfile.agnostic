@@ -9,7 +9,7 @@
 #   docker run --rm -e ROUNDS=7 hellish:agnostic   # more rounds = steadier
 # or simply:  make agnostic-bench
 # ============================================================================
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 # Toolchain + readline (to build hellish) and every competitor shell we can
 # install from the Ubuntu repos: bash, dash, zsh, mksh, ksh (ksh93), yash,

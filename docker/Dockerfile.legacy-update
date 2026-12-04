@@ -10,7 +10,7 @@
 # assets and installer; the run serves them and this build from 127.0.0.1.
 #
 #   make legacy-update-test
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 RUN set -eux; \
 	apt-get update; \
@@ -31,10 +31,10 @@ RUN set -eux; \
 	d=/srv/old/latest/download; mkdir -p "$d"; \
 	for a in hellish-linux-x86_64 hellish-linux-x86_64.sha256 \
 		hellish-install-bundle.tar.gz; do \
-		curl -fsSL -o "$d/$a" \
+		curl --proto "=https" --proto-redir "=https" --tlsv1.2 -fsSL -o "$d/$a" \
 			"https://github.com/Univers42/polish/releases/download/$OLD/$a"; \
 	done; \
-	curl -fsSL -o /srv/install-old.sh \
+	curl --proto "=https" --proto-redir "=https" --tlsv1.2 -fsSL -o /srv/install-old.sh \
 		"https://raw.githubusercontent.com/Univers42/polish/$OLD/install.sh"
 
 COPY dist/polish-linux-amd64 /srv/new/polish

@@ -7,7 +7,7 @@
 #   docker run --rm -it <user>/hellish-shell
 # ============================================================================
 
-FROM debian:stable-slim AS builder
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab AS builder
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
         build-essential libreadline-dev git ca-certificates \
@@ -16,7 +16,7 @@ WORKDIR /src
 COPY . .
 RUN make fclean >/dev/null 2>&1 || true; make all OPT=1 SAFE=1
 
-FROM debian:stable-slim
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 LABEL org.opencontainers.image.title="polish" \
       org.opencontainers.image.description="A fast, POSIX-compliant shell, with horns." \
       org.opencontainers.image.source="https://github.com/Univers42/polish" \
