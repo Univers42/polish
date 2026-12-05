@@ -175,12 +175,16 @@ jobs:
   # honest equivalent is GitHub's own macOS runners, and both architectures
   # are here because arm64 and x86_64 macOS differ in more than speed.
   #
-  # INFORMATIONAL for now (continue-on-error), on purpose: this matrix has
-  # not had a green run yet. On an Apple Silicon Mac running macOS 27 the
-  # build is clean and the golden suite is 5420/5420 against a bash 5.3.9
-  # built on the same machine; the hosted images below are where the other
-  # releases and Intel get proved. Flip continue-on-error off once a full
-  # run is green on every row; do not flip it off before.
+  # INFORMATIONAL, on purpose, and reported as information rather than as a
+  # failure. All four rows have been green on main since 2026-12-04, but a
+  # hosted Apple image can still change under us (new Xcode, new runner
+  # image), and that should read as a note, not as a red check on main.
+  # Job-level continue-on-error is NOT used: it keeps the workflow green
+  # but leaves the job's own check red. Instead every step that can fail
+  # has step-level continue-on-error, so the job always finishes green,
+  # and the final "Report (informational)" step writes each step's outcome
+  # to the job summary and raises a ::warning annotation for each failure.
+  # Later steps are skipped when the build did not succeed.
   #
   # What is NOT here: macOS 13 and 14. GitHub retired those images; 15 is
   # the oldest it hosts. The floor the project claims (13.0) is enforced at
@@ -198,7 +202,6 @@ jobs:
     # blocks the thing you are waiting for.
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.runner }}
-    continue-on-error: true
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -213,13 +216,20 @@ jobs:
       HELLISH_NO_UPDATE_CHECK: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
         with:
           submodules: recursive
       - name: Install GNU readline
+        id: readline
+        continue-on-error: true
         run: |
           brew install readline || true
           echo "readline prefix: $(brew --prefix readline)"
       - name: Build (release, system allocator)
+        id: build
+        continue-on-error: true
+        if: steps.checkout.outcome == 'success'
         run: |
           cc --version | head -1
           sw_vers | tr '\n' ' '; uname -m
@@ -227,11 +237,20 @@ jobs:
           test -x build/bin/hellish
           otool -l build/bin/hellish | grep -A3 LC_BUILD_VERSION | grep minos
       - name: Portability smoke
+        id: smoke
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
         run: bash docker/smoke.sh ./build/bin/hellish
       - uses: ./.github/actions/oracle
+        id: oracle
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
       # The golden suite, against a bash 5.3.9 built on this very image.
       # The tester runs under the stock /bin/bash 3.2 and BSD userland.
       - name: Golden suite vs pinned bash 5.3.9
+        id: golden
+        continue-on-error: true
+        if: steps.oracle.outcome == 'success'
         run: |
           cd tests
           ./tester > golden.log 2>&1 || {
@@ -242,14 +261,35 @@ jobs:
           }
           tail -2 golden.log
       - name: Static gates that need no Linux
+        id: gates
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
         run: |
           python3 tests/linux_only_apis_test.py x
           python3 tests/kb_notes_test.py x
           python3 tests/sanitizer_flags_test.py x
           python3 tests/autoload_native_test.py build/bin/hellish
-      - name: Report what is still missing
-        if: failure()
-        run: echo "::warning::macOS ${{ matrix.os }} ${{ matrix.arch }} failed -- see the log above."
+      - name: Report (informational)
+        if: always()
+        env:
+          OUTCOMES: |
+            Checkout=${{ steps.checkout.outcome }}
+            Install GNU readline=${{ steps.readline.outcome }}
+            Build=${{ steps.build.outcome }}
+            Portability smoke=${{ steps.smoke.outcome }}
+            Oracle (bash 5.3.9)=${{ steps.oracle.outcome }}
+            Golden suite=${{ steps.golden.outcome }}
+            Static gates=${{ steps.gates.outcome }}
+        run: |
+          { echo "### macOS ${{ matrix.os }} ${{ matrix.arch }}"; echo; echo "| Step | Outcome |"; echo "|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          while IFS='=' read -r name outcome; do
+            [ -n "$name" ] || continue
+            echo "| $name | $outcome |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$outcome" = failure ]; then
+              echo "::warning title=macOS ${{ matrix.os }} ${{ matrix.arch }}::$name failed -- informational, see log"
+            fi
+          done <<< "$OUTCOMES"
+          exit 0
 
   # ── WSL ──────────────────────────────────────────────────────────────────
   # WSL is not "Linux in Docker": the difference that matters is the Windows
@@ -259,21 +299,31 @@ jobs:
   # broke on. Building inside WSL is the only way to see any of that.
   #
   # INFORMATIONAL: the runner-side WSL setup is the flakiest thing in this
-  # file, and a green merge should not depend on it.
+  # file, and a green merge should not depend on it. Same mechanism as the
+  # macOS job: step-level continue-on-error plus a final "Report
+  # (informational)" step, so a failure is a warning annotation and a
+  # summary row, never a red check. If setup-wsl itself did not come up,
+  # that is a runner/action problem, not a hellish one; the gcc-11 half of
+  # what this covers also runs as 'ubuntu 22.04 · gcc-11' in the distros
+  # matrix, and only the Windows filesystem and interop bridge are unique
+  # to this job.
   wsl:
     name: WSL (Ubuntu 22.04, informational)
     # Same reasoning as the macOS job: a Windows runner plus a WSL install is
     # the slowest rung here, and nothing on a PR should wait behind it.
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
-    continue-on-error: true
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
         with:
           submodules: recursive
       - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
         id: wsl
+        continue-on-error: true
+        if: steps.checkout.outcome == 'success'
         with:
           distribution: Ubuntu-22.04
           additional-packages: build-essential libreadline-dev git python3 ca-certificates
@@ -291,6 +341,9 @@ jobs:
       # any step produced a log, so there was nothing to read. Per-step keeps
       # the failure attached to the step that caused it.
       - name: Show the environment
+        id: env
+        continue-on-error: true
+        if: steps.wsl.outcome == 'success'
         shell: wsl-bash {0}
         env:
           WSLENV: GITHUB_WORKSPACE/p
@@ -312,6 +365,9 @@ jobs:
       # `tar | tar` rather than `cp -a` because it is a single pass in each
       # direction instead of one syscall storm per file.
       - name: Stage the tree on the WSL filesystem
+        id: stage
+        continue-on-error: true
+        if: steps.wsl.outcome == 'success'
         shell: wsl-bash {0}
         env:
           WSLENV: GITHUB_WORKSPACE/p
@@ -326,6 +382,9 @@ jobs:
             | tar -C ~/hellish -xf -
           df -h ~/hellish | tail -1
       - name: Build
+        id: build
+        continue-on-error: true
+        if: steps.stage.outcome == 'success'
         shell: wsl-bash {0}
         run: |
           cd ~/hellish
@@ -337,6 +396,9 @@ jobs:
           fi
           test -x build/bin/hellish
       - name: Portability smoke
+        id: smoke
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
         shell: wsl-bash {0}
         run: |
           cd ~/hellish
@@ -348,6 +410,9 @@ jobs:
       # support is a no-op, so a failure there would be Windows telling the
       # truth, not hellish getting it wrong.
       - name: Windows filesystem (drvfs) reachability
+        id: drvfs
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
         shell: wsl-bash {0}
         env:
           WSLENV: GITHUB_WORKSPACE/p
@@ -365,16 +430,28 @@ jobs:
           [ "$got" = "$d" ] || { echo "pwd on drvfs: got '$got'"; exit 1; }
           rm -rf "$d"
           echo "drvfs: glob, read and pwd all agree"
-      - name: Say what failed
-        if: failure()
-        shell: pwsh
+      - name: Report (informational)
+        if: always()
+        shell: bash
+        env:
+          OUTCOMES: |
+            Checkout=${{ steps.checkout.outcome }}
+            Set up WSL=${{ steps.wsl.outcome }}
+            Show the environment=${{ steps.env.outcome }}
+            Stage the tree=${{ steps.stage.outcome }}
+            Build=${{ steps.build.outcome }}
+            Portability smoke=${{ steps.smoke.outcome }}
+            Windows filesystem (drvfs)=${{ steps.drvfs.outcome }}
         run: |
-          Write-Host "::warning::The WSL rung failed. If no step above produced"
-          Write-Host "output, setup-wsl itself did not come up -- that is a"
-          Write-Host "runner/action problem, not a hellish one. The gcc-11 half"
-          Write-Host "of what this covers also runs as 'ubuntu 22.04 · gcc-11'"
-          Write-Host "in the distros matrix; only the Windows filesystem and"
-          Write-Host "interop bridge are unique to this job."
+          { echo "### WSL"; echo; echo "| Step | Outcome |"; echo "|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          while IFS='=' read -r name outcome; do
+            [ -n "$name" ] || continue
+            echo "| $name | $outcome |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$outcome" = failure ]; then
+              echo "::warning title=WSL::$name failed -- informational, see log"
+            fi
+          done <<< "$OUTCOMES"
+          exit 0
 
   # ── Summary ──────────────────────────────────────────────────────────────
   # One place to read the matrix from. The informational rungs are reported,

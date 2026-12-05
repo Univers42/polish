@@ -561,22 +561,37 @@ jobs:
   # Shared CI runners are noisy neighbours; timings there cannot decide
   # pass/fail without producing flaky red builds. So this job measures and
   # publishes the numbers as an artifact for tracking, and is allowed to
-  # fail without blocking the merge. Trend, not threshold.
+  # fail without blocking the merge. Trend, not threshold. Failures show up
+  # as ::warning annotations and a summary table from the final "Report
+  # (informational)" step; job-level continue-on-error is not used because
+  # it leaves the job's own check red.
   bench:
     name: Benchmarks (informational)
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
         with:
           submodules: recursive
       - name: Install deps
+        id: deps
+        continue-on-error: true
+        if: steps.checkout.outcome == 'success'
         run: sudo apt-get update && sudo apt-get install -y build-essential libreadline-dev python3 hyperfine || true
       - uses: ./.github/actions/oracle
+        id: oracle
+        continue-on-error: true
+        if: steps.deps.outcome == 'success'
       - name: Speed vs bash --posix
+        id: speed
+        continue-on-error: true
+        if: steps.oracle.outcome == 'success'
         run: make bench ROUNDS=3 2>&1 | tee bench-out.txt | tail -40
       - name: Upload benchmark output
+        id: upload
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -587,3 +602,22 @@ jobs:
             bench/conformance.md
           if-no-files-found: ignore
           retention-days: 30
+      - name: Report (informational)
+        if: always()
+        env:
+          OUTCOMES: |
+            Checkout=${{ steps.checkout.outcome }}
+            Install deps=${{ steps.deps.outcome }}
+            Oracle (bash 5.3.9)=${{ steps.oracle.outcome }}
+            Speed vs bash --posix=${{ steps.speed.outcome }}
+            Upload benchmark output=${{ steps.upload.outcome }}
+        run: |
+          { echo "### Benchmarks"; echo; echo "| Step | Outcome |"; echo "|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          while IFS='=' read -r name outcome; do
+            [ -n "$name" ] || continue
+            echo "| $name | $outcome |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$outcome" = failure ]; then
+              echo "::warning title=Benchmarks::$name failed -- informational, see log"
+            fi
+          done <<< "$OUTCOMES"
+          exit 0
