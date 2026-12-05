@@ -5,6 +5,6 @@
 argparse==1.4.0 \
     --hash=sha256:62b089a55be1d8949cd2bc7e0df0bddb9e028faefc8c32038cc84862aefdd6e4 \
     --hash=sha256:c31647edb69fd3d465a847ea3157d37bed1f95f19760b11a47aa91c04b666314
-norminette==3.3.59 \
-    --hash=sha256:a44c0c3c3d3e0664fcf16d6f7a8c80198dc79f49cecbf58aefb014b6c1dd7dde \
-    --hash=sha256:f56426b790d1c30931cc3c69bbec48f3c924a7773655aea288a14bbbbf9a3029
+norminette==3.3.60 \
+    --hash=sha256:6d4aaab86b09c1f4141a1f5683864a3011fbeab7013e71ced302f4cc02049936 \
+    --hash=sha256:c963ff9ff11180351f19b2f7e26a734bba8ee601a4a0c5e8f8f4a807770cf285
