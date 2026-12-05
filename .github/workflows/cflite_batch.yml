@@ -1,0 +1,40 @@
+name: cflite_batch
+
+# Weekly deeper run of the same ClusterFuzzLite target on main, over the whole
+# program rather than a PR's diff. A failure here means a crash exists on main
+# right now; libFuzzer prints the input as base64 in the log.
+# Caveat: no corpus is stored between runs (that needs a storage repo), so
+# each run starts from the committed seeds and rediscovers its own coverage.
+on:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz batch (address)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch libft
+        run: git submodule update --init vendor/libft
+      - name: Build fuzzers
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: c
+          sanitizer: address
+      - name: Run fuzzers
+        id: run
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          fuzz-seconds: 1800
+          mode: batch
+          sanitizer: address
+          output-sarif: false

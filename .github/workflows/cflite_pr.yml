@@ -1,0 +1,60 @@
+name: cflite_pr
+
+# ClusterFuzzLite (https://google.github.io/clusterfuzzlite/): fuzzes the
+# lexer/parser target (fuzz/fuzz_parse.c) on pull requests that touch the code
+# it reaches. `code-change` mode spends the budget on the targets whose
+# coverage includes the changed files.
+#
+# A crash turns THIS job red (libFuzzer prints the input as base64 in the
+# log), but the check is not
+# a required status check, so it never blocks an unrelated merge. Triaging a
+# red run is on the PR author: `fuzz/README.md` explains how to replay it.
+# Caveat: a PR that touches none of the paths below is not fuzzed at all, and
+# 300 s per PR finds shallow bugs only; the weekly cflite_batch run goes
+# deeper.
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'incs/**'
+      - 'fuzz/**'
+      - '.clusterfuzzlite/**'
+      - '.github/workflows/cflite_pr.yml'
+      - 'Makefile'
+      - 'vendor/libft'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cflite-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzz (address)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Only libft is needed to build the target; the other submodules are
+      # large and unrelated.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Fetch libft
+        run: git submodule update --init vendor/libft
+      - name: Build fuzzers
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: c
+          sanitizer: address
+      - name: Run fuzzers
+        id: run
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          fuzz-seconds: 300
+          mode: code-change
+          sanitizer: address
+          output-sarif: false
