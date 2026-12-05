@@ -1,0 +1,12 @@
+# BuildKit reads this INSTEAD of the repo-root .dockerignore when building
+# .clusterfuzzlite/Dockerfile. The root one drops vendor/ (the shell image
+# only needs the binary), but the fuzz build compiles vendor/libft.
+.git
+build
+vendor/libft/build*
+vendor/scripts
+tests
+.claude
+docs
+wiki
+node_modules
