@@ -93,7 +93,7 @@ int	builtin_umask(t_shell *state, t_vec argv)
 	flags = umask_opts(av, argv.len, &idx);
 	if (flags < 0)
 		return (ft_eprintf("%s: umask: invalid option\n", state->ctx), 2);
-	m = umask(0);
+	m = umask(S_IRWXG | S_IRWXO);
 	umask(m);
 	if ((size_t)idx >= argv.len)
 		return (umask_report(m, flags));

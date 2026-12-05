@@ -34,7 +34,7 @@ int	umask_symbolic(int flags)
 	mode_t	m;
 	int		allowed;
 
-	m = umask(0);
+	m = umask(S_IRWXG | S_IRWXO);
 	umask(m);
 	allowed = (~m) & 0777;
 	if (flags & 2)

@@ -73,3 +73,6 @@ unset -TEST
 X=1; export X+=2; echo $X
 export -- ZZ=9; echo $ZZ
 export A=1; export A+=B; echo $A
+umask 027; echo x > umask_perm_f; ls -l umask_perm_f | cut -c1-10; rm -f umask_perm_f
+umask 027; umask -S; umask -p; umask
+umask 0; umask -S; (umask 077; umask); umask
