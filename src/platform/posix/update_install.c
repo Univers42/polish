@@ -17,31 +17,23 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* The curl --proto value for `url`: https only, except a loopback test
-   server (HELLISH_UPDATE_API in the update tests). */
-static const char	*url_proto(const char *url)
-{
-	if (update_is_loopback(url))
-		return ("=http");
-	return ("=https");
-}
-
 int	update_download(const char *url, const char *dest, long min)
 {
 	char		out[64];
-	char		*argv[10];
+	char		*argv[11];
 	struct stat	st;
 
 	argv[0] = "curl";
 	argv[1] = "-fsSL";
 	argv[2] = "--proto";
-	argv[3] = (char *)url_proto(url);
+	argv[3] = (char *)update_url_proto(url);
 	argv[4] = "--max-time";
 	argv[5] = "60";
 	argv[6] = "-o";
 	argv[7] = (char *)dest;
-	argv[8] = (char *)url;
-	argv[9] = NULL;
+	argv[8] = "--";
+	argv[9] = (char *)url;
+	argv[10] = NULL;
 	if (update_capture(argv, out, sizeof(out)) < 0)
 		return (0);
 	if (stat(dest, &st) != 0 || st.st_size < min)
@@ -81,19 +73,18 @@ static int	sha256_of(const char *path, char *out, size_t n)
 static int	fetch_want(const char *url, char *want, size_t n)
 {
 	char	buf[256];
-	char	*argv[10];
+	char	*argv[9];
 	size_t	i;
 
 	argv[0] = "curl";
 	argv[1] = "-fsSL";
 	argv[2] = "--proto";
-	argv[3] = (char *)url_proto(url);
+	argv[3] = (char *)update_url_proto(url);
 	argv[4] = "--max-time";
 	argv[5] = "60";
-	argv[6] = "-o";
-	argv[7] = "-";
-	argv[8] = (char *)url;
-	argv[9] = NULL;
+	argv[6] = "--";
+	argv[7] = (char *)url;
+	argv[8] = NULL;
 	if (update_capture(argv, buf, sizeof(buf)) <= 0)
 		return (0);
 	i = 0;

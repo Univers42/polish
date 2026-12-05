@@ -45,7 +45,8 @@ def check(name, ok, detail=""):
 class Publisher:
     """A stand-in for GitHub Releases: metadata, an asset, its checksum."""
 
-    def __init__(self, tag, payload, sha_override=None, hang=False):
+    def __init__(self, tag, payload, sha_override=None, hang=False,
+                 host="127.0.0.1"):
         self.tag = tag
         self.payload = payload
         if sha_override == "NONE":
@@ -82,7 +83,7 @@ class Publisher:
                 self.end_headers()
                 self.wfile.write(body)
 
-        self.srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        self.srv = http.server.HTTPServer((host, 0), H)
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
@@ -245,6 +246,19 @@ def main():
             check("update refuses plain http to %s" % evil,
                   rc != 0 and "no release binary" in out
                   and "download failed" not in out, repr(out[:300]))
+        pub.stop()
+        # The release API URL is held to the same rule: 127.0.0.2 is
+        # loopback to the kernel but not the loopback HOST the updater
+        # trusts, so plain http to it must not be fetched (it used to be:
+        # the API call allowed `=https,http` for any URL).
+        pub = Publisher(higher, payload, host="127.0.0.2")
+        env = pub.env(home)
+        env["HELLISH_UPDATE_API"] = ("http://127.0.0.2:%d/releases/latest"
+                                     % pub.port)
+        rc, out = run(binary, env, ["-c", "update"])
+        check("update refuses plain http to a non-loopback API URL",
+              "could not reach" in out and higher not in out,
+              repr(out[:300]))
         pub.stop()
     else:
         print("  SKIP: loopback-prefix refusal (updater has no release "

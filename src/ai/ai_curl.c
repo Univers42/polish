@@ -62,7 +62,6 @@ static void	build_argv(char **a, const char *url, char **hdrs, const char *secs)
 	a[i++] = "3";
 	a[i++] = "-X";
 	a[i++] = "POST";
-	a[i++] = (char *)url;
 	a[i++] = "-H";
 	a[i++] = "Content-Type: application/json";
 	j = 0;
@@ -73,6 +72,8 @@ static void	build_argv(char **a, const char *url, char **hdrs, const char *secs)
 	}
 	a[i++] = "-d";
 	a[i++] = "@-";
+	a[i++] = "--";
+	a[i++] = (char *)url;
 	a[i] = NULL;
 }
 

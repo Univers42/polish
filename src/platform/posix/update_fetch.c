@@ -108,10 +108,18 @@ int	fetch_latest_tag(char *out, size_t n)
 {
 	char		url[640];
 	char		buf[65536];
-	char *const	argv[] = {"curl", "-fsSL", "--proto", "=https,http",
-		"--max-time", "8", url, NULL};
+	char		*argv[9];
 
 	update_api_url(url, sizeof(url));
+	argv[0] = "curl";
+	argv[1] = "-fsSL";
+	argv[2] = "--proto";
+	argv[3] = (char *)update_url_proto(url);
+	argv[4] = "--max-time";
+	argv[5] = "8";
+	argv[6] = "--";
+	argv[7] = url;
+	argv[8] = NULL;
 	if (update_capture(argv, buf, sizeof(buf)) <= 0)
 		return (0);
 	if (!parse_tag(buf, out, n))

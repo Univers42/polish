@@ -58,3 +58,14 @@ int	update_is_loopback(const char *url)
 		return (1);
 	return (loopback_origin(url, "http://localhost"));
 }
+
+/* The curl --proto value for `url`: https only, except a loopback test
+   server (HELLISH_UPDATE_API / _DL in the update tests).  Every update
+   curl call takes it, so no URL, API or download, gets plain http from a
+   hostile environment variable. */
+const char	*update_url_proto(const char *url)
+{
+	if (update_is_loopback(url))
+		return ("=http");
+	return ("=https");
+}
