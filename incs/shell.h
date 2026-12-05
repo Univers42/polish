@@ -502,6 +502,10 @@ typedef struct s_shell
 	bool				cycle_streamed; /* ranges parse+exec'd in-stream */
 	char				*hd_src; /* raw heredoc body string (pre-expand) */
 	size_t				hd_pos; /* read position within hd_src */
+	int					here_err; /* errno of a failed here-document or
+										here-string scratch file, held until
+										the redirect list reports it at the
+										failing redirect's place */
 	bool				hd_from_caller; /* one-shot: the next exec_string
 										is a $( ) body, whose unterminated
 										heredoc reads on in the caller's

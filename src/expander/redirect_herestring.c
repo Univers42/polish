@@ -42,11 +42,11 @@ static int	herestring_fd(t_shell *state, const char *text, size_t len)
 	}
 	path = tmp_mkstemp_heap(tmp_dir(state), ".hellish_hs_XXXXXX", &fd);
 	if (!path)
-		return (tmp_here_error(state, errno), -1);
+		return (state->here_err = errno, -1);
 	unlink(path);
 	xfree(path);
 	if (write(fd, text, len) < 0 || write(fd, "\n", 1) < 0)
-		return (tmp_here_error(state, errno), close(fd), -1);
+		return (state->here_err = errno, close(fd), -1);
 	lseek(fd, 0, SEEK_SET);
 	return (fd);
 }

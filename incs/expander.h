@@ -76,6 +76,7 @@ int			expand_simple_command(t_shell *state, t_ast_node *node,
 				t_executable_cmd *ret, t_vec_int *redirects);
 int			redirect_from_ast_redir(t_shell *state, t_ast_node *curr,
 				int *redir_idx);
+int			report_here_failure(t_shell *state, t_vec_int *done);
 
 /* Expand a $(...) or $((...)) at the start of `s`; push the result into
    `outbuf` and return the number of input chars consumed (0 if `s` is not a

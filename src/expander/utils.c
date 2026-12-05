@@ -44,6 +44,7 @@ int	expand_simple_cmd_redir(t_shell *state,
 	state->pending_redirs = NULL;
 	if (rc)
 	{
+		report_here_failure(state, redirects);
 		get_g_sig()->should_unwind = 0;
 		return (AMBIGUOUS_REDIRECT);
 	}

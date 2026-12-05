@@ -157,7 +157,10 @@ static int	collect_redirects_from_ast(t_shell *state, t_executable_node *exe)
 		curr = vec_idx(&exe->node->children, i);
 		ft_assert(curr->node_type == AST_REDIRECT);
 		if (redirect_from_ast_redir(state, curr, &redir_idx))
+		{
+			report_here_failure(state, &exe->redirs);
 			return (state->pending_redirs = NULL, AMBIGUOUS_REDIRECT);
+		}
 		vec_push_int(&exe->redirs, redir_idx);
 	}
 	state->pending_redirs = NULL;

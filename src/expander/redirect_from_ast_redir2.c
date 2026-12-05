@@ -102,7 +102,7 @@ static int	heredoc_redir(t_shell *state, t_ast_node *curr, t_token op_tok,
 	r = vec_idx(&state->redirects, (size_t)(*redir_idx));
 	r->src_fd = parse_src_fd(TT_HEREDOC, op_tok);
 	if (r->fd < 0)
-		return (-1);
+		return (state->here_err = r->here_err, -1);
 	return (0);
 }
 
