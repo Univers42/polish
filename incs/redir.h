@@ -33,6 +33,7 @@ typedef struct redir_s
 	bool		close_fd;
 	bool		is_dup;
 	bool		both;
+	int			here_err;
 }	t_redir;
 
 # endif
@@ -83,7 +84,8 @@ static inline t_redir	create_redir(bool direction_in, int src_fd,
 		.should_delete = should_delete,
 		.close_fd = false,
 		.is_dup = false,
-		.both = false
+		.both = false,
+		.here_err = 0
 	});
 }
 #endif

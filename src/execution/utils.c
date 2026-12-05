@@ -126,7 +126,8 @@ void	apply_redirs_from_ast(t_shell *state, t_executable_node *exe)
 			continue ;
 		if (redirect_from_ast_redir(state, curr, &idx))
 		{
-			ft_eprintf(MSG_AMBIGUOUS_REDIR, state->ctx);
+			if (!report_here_failure(state, &exe->redirs))
+				ft_eprintf(MSG_AMBIGUOUS_REDIR, state->ctx);
 			exit(EXIT_GENERAL_ERR);
 		}
 		apply_redir(state, idx);

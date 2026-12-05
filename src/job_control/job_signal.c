@@ -82,10 +82,12 @@ bool	job_finished(const t_job *job)
    successful one, and hellish said a flat "Done" for both.  The buffer is
    static because the caller only ever formats one job at a time (job_print
    consumes the string inside a single ft_printf), which is the same
-   contract strsignal already has on the line below. */
+   contract strsignal already has on the line below.  24 bytes, not 16:
+   "Done(" + 11 digits + ")" is 17, which GCC 14's LTO pass flagged
+   (-Werror=stringop-overflow) even though strlcat truncates. */
 char	*job_status_desc(const t_job *job)
 {
-	static char	done[16];
+	static char	done[24];
 
 	if (job->status == JOB_RUNNING)
 		return ((char *)"Running");

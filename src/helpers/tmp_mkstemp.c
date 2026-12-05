@@ -88,9 +88,10 @@ char	*tmp_mkstemp_heap(const char *dir, const char *name, int *fd)
 
 /* bash's text for a heredoc / herestring scratch file that could not be
    created or filled, identical for both: no directory field, `err` is
-   the saved errno. */
-void	tmp_here_error(t_shell *state, int err)
+   the saved errno.  Written to `fd`: the command's stderr as the
+   redirects left of the failing one leave it. */
+void	tmp_here_error(t_shell *state, int fd, int err)
 {
-	ft_eprintf("%s: cannot create temp file for here-document: %s\n",
+	ft_fdprintf(fd, "%s: cannot create temp file for here-document: %s\n",
 		state->ctx, strerror(err));
 }

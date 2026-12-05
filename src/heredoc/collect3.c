@@ -27,24 +27,26 @@
    races. Failure is reported and returned as -1 so the command fails the
    way a failed `<file` does; it must not take the whole shell down (bash
    runs it). A failed write (ENOSPC) takes the same exit: the fd is
-   closed, errno saved before close can clobber it, and bash's message
-   is printed. The slot's fd stays -1, so nothing is left to consume. */
-static int	hdoc_file_backing(t_shell *state, t_string *body)
+   closed and errno saved before close can clobber it. The slot's fd
+   stays -1, so nothing is left to consume, and `*err` carries the errno
+   for the message, which is NOT printed here: this runs at gather time,
+   before the command's redirects to the left of the heredoc (a
+   `2>/dev/null`) are applied. heredoc_redir reports it in order. */
+static int	hdoc_file_backing(t_shell *state, t_string *body, int *err)
 {
 	char	*path;
 	int		fd;
-	int		err;
 
 	path = tmp_mkstemp_heap(tmp_dir(state), "polish_hdoc_XXXXXX", &fd);
 	if (!path)
-		return (tmp_here_error(state, errno), -1);
+		return (*err = errno, -1);
 	unlink(path);
 	xfree(path);
 	if (write_to_file((char *)body->ctx, fd) != 0)
 	{
-		err = errno;
+		*err = errno;
 		close(fd);
-		return (tmp_here_error(state, err), -1);
+		return (-1);
 	}
 	lseek(fd, 0, SEEK_SET);
 	return (fd);
@@ -66,6 +68,7 @@ void	hdoc_attach_backing(t_shell *state, int idx, t_string *body)
 	int		p[2];
 
 	r = &((t_redir *)state->redirects.ctx)[idx];
+	r->here_err = 0;
 	if (body->len <= HDOC_PIPE_MAX)
 	{
 		if (pal_pipe(p))
@@ -76,5 +79,5 @@ void	hdoc_attach_backing(t_shell *state, int idx, t_string *body)
 		r->fd = p[0];
 		return ;
 	}
-	r->fd = hdoc_file_backing(state, body);
+	r->fd = hdoc_file_backing(state, body, &r->here_err);
 }

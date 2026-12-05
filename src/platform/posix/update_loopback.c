@@ -13,9 +13,29 @@
 #include "update.h"
 #include "libft.h"
 
+/* True when `rest` (what follows the host) is the end of the URL, a path,
+   or `:` plus one or more digits and then the end or a path.  Anything
+   else (`@`, `?`, `#`, a backslash, an empty or non-numeric port) could
+   make curl read the loopback name as userinfo:
+   `localhost:8080@evil.example` connects to evil.example. */
+static int	rest_is_port_and_path(const char *rest)
+{
+	if (*rest == '\0' || *rest == '/')
+		return (1);
+	if (*rest != ':')
+		return (0);
+	rest++;
+	if (!ft_isdigit(*rest))
+		return (0);
+	while (ft_isdigit(*rest))
+		rest++;
+	return (*rest == '\0' || *rest == '/');
+}
+
 /* True when `url` starts with the loopback origin `origin`
-   ("http://127.0.0.1") and the host ends right there (`/`, `:` or end of
-   string), so `http://localhost.evil.example` is not a loopback server. */
+   ("http://127.0.0.1") and the authority ends right after an optional
+   numeric port, so `http://localhost.evil.example` is not a loopback
+   server. */
 static int	loopback_origin(const char *url, const char *origin)
 {
 	size_t	len;
@@ -23,13 +43,15 @@ static int	loopback_origin(const char *url, const char *origin)
 	len = ft_strlen(origin);
 	if (ft_strncmp(url, origin, len) != 0)
 		return (0);
-	return (url[len] == '\0' || url[len] == '/' || url[len] == ':');
+	return (rest_is_port_and_path(url + len));
 }
 
 /* The plain-http exception for the update tests' local server
    (HELLISH_UPDATE_API / _DL); every other URL must be https.
-   Caveat: userinfo (`http://localhost@evil.example`) is not parsed, but
-   it fails the host check because `@` is none of `/`, `:`, NUL. */
+   Caveat: a prefix grammar, not a URL parser: only
+   `origin[:digits][/...]` passes.  It also refuses some legal URLs
+   (`http://localhost?x`, bracketed IPv6 loopback, a trailing-dot host),
+   always in the safe direction; use https for those. */
 int	update_is_loopback(const char *url)
 {
 	if (loopback_origin(url, "http://127.0.0.1"))

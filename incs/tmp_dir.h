@@ -23,6 +23,6 @@ const char	*tmp_dir(t_shell *state);
 int			tmp_mkstemp(const char *dir, char *buf, size_t cap,
 				const char *name);
 char		*tmp_mkstemp_heap(const char *dir, const char *name, int *fd);
-void		tmp_here_error(t_shell *state, int err);
+void		tmp_here_error(t_shell *state, int fd, int err);
 
 #endif

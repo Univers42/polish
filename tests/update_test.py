@@ -233,7 +233,12 @@ def main():
             and platform.machine() in ("x86_64", "aarch64")):
         pub = Publisher(higher, payload)
         for evil in ("http://localhost.evil.example", "http://127.0.0.1.evil",
-                     "http://localhost@evil.example"):
+                     "http://localhost@evil.example",
+                     "http://localhost:8080@evil.example",
+                     "http://127.0.0.1:@evil.example",
+                     "http://localhost:x@evil", "http://localhost:@evil",
+                     "http://localhost:80#@evil",
+                     "http://localhost:80?@evil"):
             env = pub.env(home)
             env["HELLISH_UPDATE_DL"] = evil + ":%d/download" % pub.port
             rc, out = run(binary, env, ["-c", "update --now"])
