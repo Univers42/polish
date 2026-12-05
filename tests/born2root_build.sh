@@ -408,7 +408,11 @@ sys.stdout.buffer.write(bytes(out))'
 	done <"$WORK/list.bash"
 	if [ "$nd" = 0 ]; then ok "every file byte-identical (custom shell, preseed, boot menus, initrds)"; else ko "$nd file(s) differ between the two ISOs"; fi
 	for tag in bash hellish; do
-		if ( cd "$WORK/tree.$tag" && md5sum -c --quiet md5sum.txt >/dev/null 2>&1 ); then ok "$tag ISO: md5sum.txt matches its tree"
+		# Caveat: md5 is NOT a security check here. md5sum.txt is the manifest
+		# Debian writes on the disc (it ships no sha256 list inside the ISO;
+		# SHA256SUMS lives only beside the ISO on the mirror, and this script
+		# downloads no ISO). It only proves our rebuild kept it self-consistent.
+		if ( cd "$WORK/tree.$tag" && md5sum -c --quiet md5sum.txt >/dev/null 2>&1 ); then ok "$tag ISO: md5sum.txt matches its tree" # NOSONAR shell:S4790 (#268): on-disc manifest format, integrity not security
 		else ko "$tag ISO: md5sum.txt does not match its tree"; fi
 	done
 	[ "$fail" = 0 ] || { echo "   (both trees kept under $WORK for a look)"; exit 1; }
