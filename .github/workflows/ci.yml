@@ -11,10 +11,12 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same PR/branch cancels the in-flight run.
+# A pull request cancels its own superseded runs. Every commit on main runs
+# to the end in its own group: cancelling there left a red X on any commit
+# merged shortly after another, although nothing had failed.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HELLISH_NO_BANNER: "1"
