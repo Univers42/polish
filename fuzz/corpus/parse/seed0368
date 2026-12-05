@@ -1,0 +1,1 @@
+1cat < file1 | wc -l

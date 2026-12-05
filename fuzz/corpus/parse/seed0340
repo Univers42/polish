@@ -1,0 +1,1 @@
+0complete -W 'a b' foo; echo "rc=$?"

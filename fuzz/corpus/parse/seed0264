@@ -1,0 +1,1 @@
+1set -- a b c d; printf "<%s>" "${@:2:2}"; echo

@@ -1,0 +1,1 @@
+0eval $'cat 3<<EOF </dev/null\nnot on stdin\nEOF'; echo end

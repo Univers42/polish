@@ -1,0 +1,1 @@
+0export FOO=bar; export FOO2=bar2; export FOO3=bar3; export FOO4=bar4; unset FOO; unset FOO2; unset FOO3; unset FOO4; export | grep FOO2

@@ -1,0 +1,1 @@
+0{ echo o; echo e >&2; } &>outfiles/amp1; cat outfiles/amp1

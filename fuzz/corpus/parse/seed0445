@@ -1,0 +1,1 @@
+0[[ 1 == 2 && -z "" ]] && echo AND || echo no

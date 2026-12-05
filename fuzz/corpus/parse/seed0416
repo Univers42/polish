@@ -1,0 +1,1 @@
+1[[ "" == "xyz" ]] && echo T || echo F

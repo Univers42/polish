@@ -1,0 +1,1 @@
+0set -o pipefail; true | true; echo $?

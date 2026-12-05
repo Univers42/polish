@@ -1,0 +1,1 @@
+0printf '1\n' | { select o in a; do echo "[$o]"; break; done >&2 2>/dev/null; echo done; }

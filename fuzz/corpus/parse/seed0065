@@ -1,0 +1,1 @@
+0for x in A=$(echo hi) B=`echo yo`; do echo "$x"; done

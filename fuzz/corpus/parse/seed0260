@@ -1,0 +1,1 @@
+0a=(1 2); echo ${a[1]}2>outfiles/a; cat outfiles/a

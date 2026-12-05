@@ -1,0 +1,1 @@
+0y=v; x=$(printf %s "$(printf %s "$y'")"); echo "[$x]"

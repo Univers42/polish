@@ -1,0 +1,1 @@
+0pushd / >/dev/null; pushd /usr/../usr/./bin >/dev/null; pwd; popd >/dev/null; pwd; echo "$OLDPWD"

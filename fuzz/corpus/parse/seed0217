@@ -1,0 +1,1 @@
+0nonexist * | true; echo $?

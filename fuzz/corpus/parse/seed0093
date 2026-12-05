@@ -1,0 +1,1 @@
+0(export FOO=outer; (export FOO=inner && echo "$FOO"); echo "$FOO")

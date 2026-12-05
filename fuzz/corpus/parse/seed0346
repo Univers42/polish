@@ -1,0 +1,1 @@
+0set -e; ! true; echo "after-negated-true"

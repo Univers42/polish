@@ -1,0 +1,1 @@
+0declare -A cp=([red]=1 [green]=2); declare -p cp

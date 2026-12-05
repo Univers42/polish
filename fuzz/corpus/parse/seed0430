@@ -1,0 +1,1 @@
+0[[ 5 -eq 42 ]] && echo T || echo F

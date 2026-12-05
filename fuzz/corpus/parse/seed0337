@@ -1,0 +1,1 @@
+0case abc in a*) echo A ;;& zz) echo Z ;; esac

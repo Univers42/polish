@@ -1,0 +1,1 @@
+0sleep 0.05 & wait; sleep 0.05 & wait; sleep 30 & jobs; kill %1; wait

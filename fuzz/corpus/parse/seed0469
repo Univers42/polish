@@ -1,0 +1,1 @@
+0v=world; printf 'cat <<"EOF"\nno $v\nno ${v}\nEOF\n' > h.sh; . ./h.sh

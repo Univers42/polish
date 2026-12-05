@@ -1,0 +1,1 @@
+0set -u a b c; echo "$@"

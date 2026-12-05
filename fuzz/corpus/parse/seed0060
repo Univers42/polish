@@ -1,0 +1,1 @@
+0a=(x y z); b=(p q); echo "${a[${#b[@]}]:-none}"

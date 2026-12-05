@@ -1,0 +1,1 @@
+0sleep 3 & a=$!; sleep 3 & b=$!; [ "$a" != "$b" ] && echo distinct; kill $a $b 2>/dev/null; wait 2>/dev/null

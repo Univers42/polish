@@ -1,0 +1,1 @@
+0echo $(( 010 )) 2>/dev/null; true

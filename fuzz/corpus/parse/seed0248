@@ -1,0 +1,1 @@
+1mkdir -p ncg && : > ncg/FOO.TXT && : > ncg/bar.txt; echo ncg/*.txt

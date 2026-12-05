@@ -1,0 +1,1 @@
+0paste <(seq 5) <(seq 6 10)

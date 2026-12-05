@@ -1,0 +1,1 @@
+0set -- -ab; getopts ab o; set -- -cd; getopts cd o; echo "$o $OPTIND"

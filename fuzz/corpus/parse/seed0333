@@ -1,0 +1,1 @@
+0unset u; test -v u; echo "rc=$?"

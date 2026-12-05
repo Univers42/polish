@@ -1,0 +1,1 @@
+1PATH="$PATH"; sh -c 'echo "${PATH:+set}"'

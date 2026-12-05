@@ -1,0 +1,1 @@
+1echo x; ( sleep 30 ) & sleep 0.15; jobs; kill %1; wait

@@ -1,0 +1,1 @@
+0set -- -x -y; getopts xy o; echo $o; getopts xy o; echo $o

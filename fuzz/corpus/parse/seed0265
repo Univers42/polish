@@ -1,0 +1,1 @@
+0w=scalar; printf "<%s>" ${w+"${w[@]}"}; echo

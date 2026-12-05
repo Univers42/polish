@@ -1,0 +1,1 @@
+0x=hello; x[2]=Z; echo "$x"

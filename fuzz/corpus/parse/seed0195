@@ -1,0 +1,1 @@
+0echo 'a\'b'      # backslash in single quotes (should be literal)

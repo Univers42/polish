@@ -1,0 +1,1 @@
+1rm -f bg13_pid_d; ( sh -c 'echo $PPID' > bg13_pid_d; : ) & p=$!; wait $p; [ "$(cat bg13_pid_d)" = "$p" ] && echo one-fork || echo "two-forks"; rm -f bg13_pid_d

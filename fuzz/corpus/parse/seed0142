@@ -1,0 +1,1 @@
+0command -v missing; echo "st=$?"

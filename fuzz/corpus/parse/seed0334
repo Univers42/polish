@@ -1,0 +1,1 @@
+0mkdir -p gs4/a/b/c && touch gs4/a/b/c/d && shopt -s globstar && echo gs4/**/d

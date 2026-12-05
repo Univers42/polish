@@ -1,0 +1,1 @@
+0bind -m nosuchmap -p >/dev/null; echo rc=$?

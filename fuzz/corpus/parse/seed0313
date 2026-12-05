@@ -1,0 +1,1 @@
+0(false | true) & p=$!; wait $p; echo "pipe_rc2=$?"

@@ -1,0 +1,1 @@
+0test tnt_absent1 -nt tnt_absent2; echo $?; test tnt_absent1 -ot tnt_absent2; echo $?

@@ -1,0 +1,1 @@
+0a=(z z z z); mapfile -t -O 2 a < <(printf '1\n2\n'); echo "${#a[@]}:${a[0]}:${a[2]}:${a[3]}"

@@ -1,0 +1,1 @@
+0arr=(alpha beta gamma); echo "${!arr[@]}"

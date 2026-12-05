@@ -1,0 +1,1 @@
+0sleep 0.5 & p=$!; while kill -0 $! 2>/dev/null; do sleep 0.05; done; jobs; jobs; wait $p; echo "st=$?"

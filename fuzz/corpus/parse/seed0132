@@ -1,0 +1,1 @@
+0rm -rf sd LNK; mkdir sd; ln -s sd LNK; cd LNK; pwd -P; echo "$PWD"; pwd

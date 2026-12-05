@@ -1,0 +1,1 @@
+0set -- "" a ""; printf "[%s]" $@; echo

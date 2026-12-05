@@ -1,0 +1,1 @@
+0arr=(p q r); cat <(echo "${arr[1]} ${#arr[@]}")

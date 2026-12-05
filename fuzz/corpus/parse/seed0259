@@ -1,0 +1,1 @@
+0echo x 99999999999999999999999>outfiles/a; cat outfiles/a

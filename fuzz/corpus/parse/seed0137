@@ -1,0 +1,1 @@
+0command_not_found_handle() { echo H; return 127; }; PATH=/nonexistent missing_xyz_cmd; echo "s=$?"

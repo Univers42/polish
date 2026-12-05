@@ -1,0 +1,1 @@
+0printf '%-6b|' 'ab\c' zz | od -An -c

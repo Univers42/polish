@@ -1,0 +1,1 @@
+0TZ=UTC printf '%()T\n' 0

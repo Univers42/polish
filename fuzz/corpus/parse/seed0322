@@ -1,0 +1,1 @@
+0set -d 2>/dev/null; echo bad_d=$?

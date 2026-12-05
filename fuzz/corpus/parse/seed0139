@@ -1,0 +1,1 @@
+0sleep 30 & sleep 0.5 & sleep 3; x=$(jobs | cat); jobs; kill %1; wait

@@ -1,0 +1,1 @@
+0f() { local -a e; local k v; k=mb; v=x; e+=( "LESS_TERMCAP_${k}=${v}" ); e+=( PAGER="${NOPE:-less}" ); e+=( GROFF_NO_SGR=1 ); printf "%s\n" "${e[@]}"; }; f

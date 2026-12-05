@@ -1,0 +1,1 @@
+0unset FOO; export | grep FOO

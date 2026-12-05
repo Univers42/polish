@@ -1,0 +1,1 @@
+0f(){ local $1; k1=a k2=b; printf '[%s][%s]\n' "$k1" "$k2"; }; f 'k1 k2'; printf '[%s]\n' "${k1-gone}"

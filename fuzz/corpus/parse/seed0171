@@ -1,0 +1,1 @@
+0declare -A M; M['!']=v; declare -p M

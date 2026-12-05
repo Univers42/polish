@@ -1,0 +1,1 @@
+0export x=abc; x+=(d); echo "${x[*]}"

@@ -1,0 +1,1 @@
+0x=$( printf %s ${undef:?} ) 2>/dev/null; echo "rc=$?"

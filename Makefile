@@ -1471,6 +1471,9 @@ charts:  ## Regenerate bench/charts/*.svg from harness output on disk
 geoman: all  ## External 42 minishell tester, as an independent cross-check
 	@/bin/bash bench/lib/run_geoman.sh
 
+# Fuzzing (libFuzzer + ASan/UBSan); self-contained, see fuzz/README.md.
+-include fuzz/fuzz.mk
+
 .PHONY: test bench re all clean fclean norm my_shell help help-targets safe_banner flags \
 	static static-verify \
 	docker-build docker-test docker-alpine docker-debian docker-ubuntu \

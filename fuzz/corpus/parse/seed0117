@@ -1,0 +1,1 @@
+0set -u; f2() { x=$blarg; }; f() { eval "f2"; }; echo before; eval f; echo after

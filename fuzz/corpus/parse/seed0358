@@ -1,0 +1,1 @@
+0shopt -s extglob; eval 'v="a|b"; echo "[${v//@(a\|b)/P}]"'

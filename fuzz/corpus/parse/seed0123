@@ -1,0 +1,1 @@
+0trap "echo x" sigint; echo set=$?

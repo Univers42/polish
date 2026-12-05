@@ -1,0 +1,1 @@
+0sleep 30 & a=$!; sleep 30 & b=$!; sleep 0.3; kill -9 $a; kill -TERM $b; sleep 0.4; jobs; wait 2>/dev/null

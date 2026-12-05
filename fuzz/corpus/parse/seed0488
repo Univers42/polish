@@ -1,0 +1,1 @@
+1echo "${P:-proc}"-unknown-freebsd"$(echo ${R:-13.2-R}|sed -e 's/[-(].*//')"-gnueabi

@@ -1,0 +1,1 @@
+0bind -x 'C-x: echo'; echo rc=$?

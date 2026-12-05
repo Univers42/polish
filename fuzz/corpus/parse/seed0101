@@ -1,0 +1,1 @@
+0printf 'A%zB' 42; echo status=$?

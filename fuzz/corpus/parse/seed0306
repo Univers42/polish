@@ -1,0 +1,1 @@
+0sleep 30 & p=$!; sleep 0.4; kill -13 $p; sleep 0.4; jobs; wait 2>/dev/null

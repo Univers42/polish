@@ -1,0 +1,1 @@
+0sleep 0.05 & sleep 0.3; wait; sleep 1 & cat <(jobs); kill %2; wait 2>/dev/null

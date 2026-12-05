@@ -1,0 +1,1 @@
+0as_echo='printf %s\n'; as_tr_cpp="eval sed 'y%*abcdefghijklmnopqrstuvwxyz%PABCDEFGHIJKLMNOPQRSTUVWXYZ%;s%[^_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]%_%g'"; ac_header=sys/stat.h; eval $'cat << _ACEOF\n#define `$as_echo "HAVE_$ac_header" | $as_tr_cpp` 1\n_ACEOF'

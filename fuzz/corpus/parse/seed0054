@@ -1,0 +1,1 @@
+0case "$NOPE" in "") echo EMPTY;; *) echo STAR;; esac

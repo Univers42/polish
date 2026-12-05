@@ -1,0 +1,1 @@
+0declare -a a=(1); readonly a; export a; declare -p a

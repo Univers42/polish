@@ -1,0 +1,1 @@
+0echo x 2<>/dev/null 3>>/dev/null 4>|/dev/null 12<>/dev/null; echo rc=$?

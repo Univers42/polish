@@ -1,0 +1,1 @@
+0while read l <&4; do echo "got $l"; done 4<in

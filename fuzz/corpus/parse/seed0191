@@ -1,0 +1,1 @@
+0(true || echo "OR_SHOULD_NOT") && echo "AND_TRIGGERED"

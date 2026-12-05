@@ -1,0 +1,1 @@
+0rm -rf sd LNK; mkdir -p sd/in; ln -s sd LNK; cd LNK/in; HOME=/nonexistent; P='\w'; x="${P@P}"; echo "${x##*/LNK}"; pushd .. >/dev/null; x="${P@P}"; echo "${x##*/}"

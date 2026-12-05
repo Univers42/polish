@@ -1,0 +1,1 @@
+0mkdir -p outfiles/d1 outfiles/d2; printf "#!/bin/sh\necho A\n" > outfiles/d1/t; printf "#!/bin/sh\necho B\n" > outfiles/d2/t; chmod +x outfiles/d1/t outfiles/d2/t; PATH=$PWD/outfiles/d1; t; PATH=$PWD/outfiles/d2; t

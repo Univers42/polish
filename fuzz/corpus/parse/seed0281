@@ -1,0 +1,1 @@
+0set -e; f() { if true; then if true && false; then :; fi; fi; false; }; f || echo caught

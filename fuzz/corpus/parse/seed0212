@@ -1,0 +1,1 @@
+0v=1; echo "$( echo ${v:=d} )"; echo "[$v]"

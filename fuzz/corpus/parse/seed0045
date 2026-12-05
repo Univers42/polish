@@ -1,0 +1,1 @@
+0x=(a b); f() { local x=c; declare -p x; }; f; declare -p x

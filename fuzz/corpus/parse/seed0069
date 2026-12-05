@@ -1,0 +1,1 @@
+0f(){ typeset v=$1; printf '[%s]\n' "$v"; }; f 'x y'

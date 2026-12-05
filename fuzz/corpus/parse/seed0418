@@ -1,0 +1,1 @@
+0[[ "xyz" = "a" ]] && echo T || echo F

@@ -1,0 +1,1 @@
+1exec 4<in 5<in2; cat <&4; cat <&5

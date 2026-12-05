@@ -1,0 +1,1 @@
+0case "${u:-"a b"}" in "a b") echo match ;; *) echo no ;; esac

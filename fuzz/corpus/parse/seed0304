@@ -1,0 +1,1 @@
+1case /dev/tcp/1.2.3.4/80 in /dev/tcp/*) echo matched;; *) echo no;; esac

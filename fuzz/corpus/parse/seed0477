@@ -1,0 +1,1 @@
+0for f in one.c two.h three.c; do case $f in *.c) echo "C: $f";; esac; done

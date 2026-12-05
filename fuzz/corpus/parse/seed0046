@@ -1,0 +1,1 @@
+0x=(a b); readonly x=c; declare -p x

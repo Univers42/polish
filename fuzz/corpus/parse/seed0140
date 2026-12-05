@@ -1,0 +1,1 @@
+0x=$(echo "`echo '"'`"); echo "[$x]"

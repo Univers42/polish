@@ -1,0 +1,1 @@
+0msg=$( { echo ${undef:?'q w'}; } 2>&1 ); echo "${msg##*: }"

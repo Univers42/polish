@@ -1,0 +1,1 @@
+0set -e; f(){ false; }; f || true; echo after

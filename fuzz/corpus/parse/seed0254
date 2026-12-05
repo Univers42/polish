@@ -1,0 +1,1 @@
+0n=0; eval $'until read -r l <&3 || [ $((n+=1)) -gt 3 ]; do :; done 3<<EOF\nuntil\nEOF'; echo "$l $n"

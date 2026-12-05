@@ -1,0 +1,1 @@
+0compgen -W 'alpha beta' al; echo "rc=$?"

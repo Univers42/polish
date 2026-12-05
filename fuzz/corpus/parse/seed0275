@@ -1,0 +1,1 @@
+0A=1; B=2; export A B; sh -c 'echo "$A-$B"'

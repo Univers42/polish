@@ -1,0 +1,1 @@
+0echo five > fdr1; f() { cat; } <fdr1; f; f; rm -f fdr1

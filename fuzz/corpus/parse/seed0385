@@ -1,0 +1,1 @@
+0x=>(cat); case "$x" in /dev/fd/*) echo fdpath;; *) echo other;; esac

@@ -1,0 +1,1 @@
+0help nosuchtopic_zz 2>/dev/null | wc -c

@@ -1,0 +1,1 @@
+1command_not_found_handle() { echo H; }; /nonexistent/path/x; echo "s=$?"

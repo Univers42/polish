@@ -1,0 +1,1 @@
+0shopt -s extglob; eval 'v="a[b|c"; echo "[${v//@(a[b|c)/Z}]"'

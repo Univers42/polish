@@ -1,0 +1,1 @@
+0umask 0365; umask a=g; umask

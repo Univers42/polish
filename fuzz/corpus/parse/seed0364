@@ -1,0 +1,1 @@
+0shopt -s extglob; eval 'v="baa"; echo "[${v/%+(a)/T}]"'

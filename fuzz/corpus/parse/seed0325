@@ -1,0 +1,1 @@
+0y=$(case abc in a*) echo A ;; *) echo B ;; esac); echo "result=[$y]"

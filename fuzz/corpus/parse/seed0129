@@ -1,0 +1,1 @@
+0set -o posix; cd a b 2>/dev/null && echo moved; echo rc=$?

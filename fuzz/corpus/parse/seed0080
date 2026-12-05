@@ -1,0 +1,1 @@
+1export FOO=bar; export FOO2=bar2; export | grep FOO2

@@ -1,0 +1,1 @@
+0printf '1\n' | { select o in a; do echo one; break; done; echo "REPLY=$REPLY"; }

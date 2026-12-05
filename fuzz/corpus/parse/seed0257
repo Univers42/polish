@@ -1,0 +1,1 @@
+0v=$(printf %070000d 0); eval "$(printf 'f() { /bin/sh -c "wc -c <&3"; }; f 3<<EOF\n%s\nEOF' "$v")"

@@ -1,0 +1,1 @@
+1declare -A M; M+=([$k]=v); echo after

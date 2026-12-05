@@ -1,0 +1,1 @@
+0printf '%s\n' test[a-b-c] | sort

@@ -1,0 +1,1 @@
+1printf 'hi\n' | { read -pPrompt x; echo "[$x]"; }

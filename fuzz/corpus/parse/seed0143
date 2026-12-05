@@ -1,0 +1,1 @@
+0command -v -p echo 2>/dev/null; echo "st=$?"

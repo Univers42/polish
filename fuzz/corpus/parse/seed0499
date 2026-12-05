@@ -1,0 +1,1 @@
+0declare -i m; m="3*4"; echo $m

@@ -1,0 +1,1 @@
+0sleep 30 & p=$!; sleep 0.4; kill -TERM $p; wait $p; echo "term=$?"

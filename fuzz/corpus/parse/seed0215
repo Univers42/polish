@@ -1,0 +1,1 @@
+0eval $'f() { cat; } <<EOF\nbody\nEOF\nf; f'

@@ -1,0 +1,1 @@
+0echo hello | cat | cat | cat | wc -c

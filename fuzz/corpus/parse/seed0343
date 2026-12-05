@@ -1,0 +1,1 @@
+0shopt -s extglob; eval 'case "a)b" in "a)b") echo paren;; *) echo no;; esac'

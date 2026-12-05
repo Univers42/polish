@@ -1,0 +1,1 @@
+0f() { cd /tmp; return 0; }; ! f; pwd

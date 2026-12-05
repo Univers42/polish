@@ -1,0 +1,1 @@
+0declare -A M; M[a_b]=v; declare -p M

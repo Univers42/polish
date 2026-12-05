@@ -1,0 +1,1 @@
+0rm -f c; echo "$(printf "r\n" >> c; echo "{a,b,c,d}")" >/dev/null; wc -l < c

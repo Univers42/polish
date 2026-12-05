@@ -1,0 +1,1 @@
+0set -x -v; set - a b c; echo "$@"; case $- in *x*) echo xon;; esac; case $- in *v*) echo von;; esac

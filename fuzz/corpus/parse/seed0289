@@ -1,0 +1,1 @@
+0printf 'abcdef' | { read -n 2 x; read -n 2 y; echo "[$x][$y]"; }

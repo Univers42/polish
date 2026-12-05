@@ -1,0 +1,1 @@
+0sleep 0.5 & sleep 1.5; wait; sleep 30 & echo "[$(jobs)]"; kill %2; wait

@@ -1,0 +1,1 @@
+0f() { X=set; return 0; }; ! ( f ); echo "X=${X:-unset}"

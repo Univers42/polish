@@ -1,0 +1,1 @@
+0[[ 5 -eq 0 ]] && echo T || echo F

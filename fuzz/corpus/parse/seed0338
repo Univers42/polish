@@ -1,0 +1,1 @@
+0touch xg1 xg2; shopt -s extglob; eval 'echo @(xg1|xg2)'

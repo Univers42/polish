@@ -1,0 +1,1 @@
+0printf '%X\n' \'ab; echo status=$?

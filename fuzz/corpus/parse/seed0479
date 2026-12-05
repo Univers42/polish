@@ -1,0 +1,1 @@
+0f(){ echo "${1:-none}"; }; f; f given

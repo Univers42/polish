@@ -1,0 +1,1 @@
+1bind 'set completion-ignore-case on'; bind -v | grep completion-ignore-case

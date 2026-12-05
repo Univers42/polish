@@ -1,0 +1,1 @@
+0f() { :; }; declare -fx f; echo "rc=$?"

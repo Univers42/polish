@@ -1,0 +1,1 @@
+0a=(); for i in 0 1 2; do a[$i]=$((i*i)); done; echo "${a[@]}"

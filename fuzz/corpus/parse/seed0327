@@ -1,0 +1,1 @@
+0f() { trap 'true' RETURN; }; f; trap -p RETURN

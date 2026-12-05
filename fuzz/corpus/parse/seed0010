@@ -1,0 +1,1 @@
+0alias ls='ls -x'; eval 'case ls in a) :;;& ls) echo more;; esac'

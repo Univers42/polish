@@ -1,0 +1,1 @@
+0history -s a b; history -p '!!'

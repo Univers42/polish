@@ -1,0 +1,1 @@
+0echo $(echo "{a,b}")x{y,z}

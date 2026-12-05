@@ -1,0 +1,1 @@
+0echo "${0:-fallback}" > /dev/null; echo rc=$?

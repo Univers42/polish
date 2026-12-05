@@ -1,0 +1,1 @@
+0(export A=foo; true && echo "$A")

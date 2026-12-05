@@ -1,0 +1,1 @@
+0cat << EOF | cat > heredoc_pipe

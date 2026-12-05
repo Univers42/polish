@@ -1,0 +1,1 @@
+0eval $'cat 12<<-EOF <&12\n\ttwo digits\n\tEOF'; echo after

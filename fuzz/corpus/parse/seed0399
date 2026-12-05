@@ -1,0 +1,1 @@
+0exec 4>a 5>b 6>c; echo A >&4; echo B >&5; echo C >&6; cat a b c
