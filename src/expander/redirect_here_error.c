@@ -22,10 +22,12 @@
 static int	fd_after(t_shell *state, t_vec_int *done, size_t n, int fd)
 {
 	t_redir	*r;
+	int		idx;
 
 	while (n > 0)
 	{
-		r = vec_idx(&state->redirects, (size_t)*(int *)vec_idx(done, --n));
+		idx = *(int *)vec_idx(done, --n);
+		r = vec_idx(&state->redirects, (size_t)idx);
 		if (r->src_fd != fd && !(r->both && fd == STDERR_FILENO))
 			continue ;
 		if (r->close_fd)
