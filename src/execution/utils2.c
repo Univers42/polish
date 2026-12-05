@@ -92,10 +92,8 @@ int	prep_redir(t_shell *state, t_executable_node *exe, int *bak, int persist)
 /* Wire up all I/O for one command.  Order matters: pipe fds go first
    (next_infd is closed -- the parent already has it; outfd/infd are
    dup2'd to stdout/stdin), then explicit redirections from the redirs
-   vec or the AST.  If we have a non-empty redirs vec we use the
-   pre-resolved path (apply_redirs_from_vec); if the vec is empty but
-   the AST node has children, we resolve lazily (apply_redirs_from_ast).
-   Both paths ultimately call apply_redir_now. */
+   vec.  They are always pre-resolved in the parent (a non-empty vec
+   implies its ctx is set, so a lazy AST path was unreachable and is gone). */
 void	set_up_redirection(t_shell *state, t_executable_node *exe)
 {
 	if (exe->next_infd != -1)
@@ -106,19 +104,5 @@ void	set_up_redirection(t_shell *state, t_executable_node *exe)
 		(dup2(exe->infd, 0), close(exe->infd));
 	if (exe->redirs.len == 0)
 		return ;
-	if (exe->redirs.ctx)
-	{
-		apply_redirs_from_vec(state, exe);
-		return ;
-	}
-	if (exe->node)
-	{
-		apply_redirs_from_ast(state, exe);
-		return ;
-	}
-	if (state->ctx)
-		ft_eprintf(MSG_REDIR_DATA_ERR, state->ctx);
-	else
-		ft_eprintf(MSG_REDIR_DATA_ERR, "shell");
-	exit(EXIT_GENERAL_ERR);
+	apply_redirs_from_vec(state, exe);
 }

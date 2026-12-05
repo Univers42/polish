@@ -107,29 +107,3 @@ void	apply_redirs_from_vec(t_shell *state, t_executable_node *exe)
 		apply_redir(state, idx);
 	}
 }
-
-/* Apply redirects directly from the AST (the lazy path, used in child
-   processes where the parent did not pre-resolve).  We walk the node's
-   children looking for AST_REDIRECT siblings.  An ambiguous redirect
-   (variable expanded to multiple words) causes an error exit. */
-void	apply_redirs_from_ast(t_shell *state, t_executable_node *exe)
-{
-	size_t		i;
-	t_ast_node	*curr;
-	int			idx;
-
-	i = 0;
-	while (++i < exe->node->children.len)
-	{
-		curr = (t_ast_node *)vec_idx(&exe->node->children, i);
-		if (curr->node_type != AST_REDIRECT)
-			continue ;
-		if (redirect_from_ast_redir(state, curr, &idx))
-		{
-			if (!report_here_failure(state, &exe->redirs))
-				ft_eprintf(MSG_AMBIGUOUS_REDIR, state->ctx);
-			exit(EXIT_GENERAL_ERR);
-		}
-		apply_redir(state, idx);
-	}
-}

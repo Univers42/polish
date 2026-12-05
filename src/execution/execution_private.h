@@ -37,9 +37,6 @@
 # include "lexer.h"
 # include "parser.h"
 
-# define MSG_REDIR_DATA_ERR "%s: internal error: redirects \
-							present but no redirect data\n"
-# define MSG_AMBIGUOUS_REDIR "%s: ambiguous redirect\n"
 # define MSG_INT_ERR_REDIR_IDX "%s: internal error: \
 invalid redirect index %d\n"
 
@@ -181,8 +178,6 @@ bool				strict_builtin_failed(t_shell *state,
 int					prep_redir(t_shell *state, t_executable_node *exe,
 						int *bak, int persist);
 void				apply_redirs_from_vec(t_shell *state,
-						t_executable_node *exe);
-void				apply_redirs_from_ast(t_shell *state,
 						t_executable_node *exe);
 int					handle_direct_path_error(t_shell *state, char *cmd_name,
 						char **path_of_exe);
