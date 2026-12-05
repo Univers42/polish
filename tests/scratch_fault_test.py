@@ -10,13 +10,19 @@ libc call fail (see the shim for the knobs):
       and the next command runs.
   heredoc, mkstemp() fails: same text, no `<dir>:` field.
   herestring, mkstemp() fails: was a silent status 1; now the same text.
+  the same failures with a `2>/dev/null` before or after the here-document
+      on the command, or around it: the message is written to the stderr
+      the redirects LEFT of the failing one have made (bash applies them
+      in order), so it used to leak past `cat 2>/dev/null <<< big`.
   fc -e with fork() failing: "fork: <strerror>", status 1 (interactive:
       history needs a pty).
 
-bash with the same shim is the oracle for the three here-document cases.
-SKIP when no C compiler is found or the platform ignores the injection
-(SIP-protected binaries); the shell under test is our own build, so a
-skip means a broken environment, not a hellish bug.
+bash with the same shim is the oracle for the here-document cases.
+
+Whether the injection works is decided by a probe program that is not the
+shell: only if THAT cannot see the injected errno (SIP-protected platform,
+no C compiler) is the test skipped.  A crash, a sanitizer report or a wrong
+message from the shell is a FAIL, never a skip.
 
 Usage: python3 scratch_fault_test.py [/path/to/hellish]
 """
@@ -39,6 +45,53 @@ BIG = "v=$(printf %070000d 0); "
 ENOSPC = "No space left on device"
 MSG = "cannot create temp file for here-document: " + ENOSPC
 
+PROBE_C = r"""
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+static char big[70000];
+int main(int argc, char **argv)
+{
+    char t[] = "/tmp/probeXXXXXX";
+    int fd;
+    pid_t p;
+
+    if (argc < 2)
+        return 2;
+    if (!strcmp(argv[1], "mkstemp"))
+    {
+        fd = mkstemp(t);
+        if (fd >= 0)
+            unlink(t);
+        return !(fd < 0 && errno == ENOSPC);
+    }
+    if (!strcmp(argv[1], "write"))
+    {
+        fd = open("/dev/null", O_WRONLY);
+        return !(write(fd, big, sizeof big) < 0 && errno == ENOSPC);
+    }
+    p = fork();
+    if (p == 0)
+        _exit(0);
+    return !(p < 0 && errno == EAGAIN);
+}
+"""
+
+
+def compile_c(base, name, src, extra):
+    path = os.path.join(base, name + ".c")
+    with open(path, "w") as f:
+        f.write(src)
+    out = os.path.join(base, name)
+    try:
+        r = subprocess.run(["cc"] + extra + ["-o", out, path],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out if r.returncode == 0 else None
+
 
 def build_shim(base):
     out = os.path.join(base, "fault_shim.so")
@@ -51,9 +104,34 @@ def build_shim(base):
     return out if r.returncode == 0 else None
 
 
+def asan_options():
+    """The caller's ASAN_OPTIONS plus verify_asan_link_order=0: the shim is
+    preloaded ahead of the ASan runtime, which ASan refuses by default."""
+    cur = os.environ.get("ASAN_OPTIONS", "detect_leaks=0")
+    if "verify_asan_link_order" in cur:
+        return cur
+    return cur + ":verify_asan_link_order=0"
+
+
 def shim_env(shim, fault):
     return {"FAULT": fault, "LD_PRELOAD": shim,
-            "DYLD_INSERT_LIBRARIES": shim}
+            "DYLD_INSERT_LIBRARIES": shim, "ASAN_OPTIONS": asan_options()}
+
+
+def injection_works(base, shim):
+    """Probe the shim with a program that is not the shell."""
+    exe = compile_c(base, "probe", PROBE_C, [])
+    if not exe:
+        print("no C compiler for the injection probe")
+        return False
+    for fault in ("mkstemp", "write", "fork"):
+        env = dict(os.environ, **shim_env(shim, fault))
+        p = subprocess.run([exe, fault], env=env, timeout=30)
+        if p.returncode != 0:
+            print("injection probe for %s failed (rc %d)"
+                  % (fault, p.returncode))
+            return False
+    return True
 
 
 def run(shell, shim, fault, script):
@@ -68,16 +146,32 @@ def err_text(r):
     return re.sub(r"^.*?: (line \d+: )?", "", r.stderr.strip(), count=1)
 
 
+def out_text(r):
+    """stdout with the same prefix cut off each line (`2>&1` puts the
+    message there)."""
+    return re.sub(r"(?m)^[^\n]*?: (line \d+: )?(?=cannot create)", "",
+                  r.stdout)
+
+
+def agrees_with_bash(label, shim, fault, script, r):
+    if not os.path.exists(ORACLE):
+        return
+    o = run(ORACLE, shim, fault, script)
+    check(label + " (bash agrees)",
+          err_text(o) == err_text(r) and out_text(o) == out_text(r)
+          and o.returncode == r.returncode,
+          repr((o.stdout, o.stderr[-200:], r.stdout, r.stderr[-200:])))
+
+
+def sane(r):
+    return "Sanitizer" not in r.stderr and r.returncode == 0
+
+
 def case(label, shim, fault, script, out_ok):
     r = run(SHELL, shim, fault, script)
     check(label, err_text(r) == MSG and r.stdout.split() == out_ok
-          and "Sanitizer" not in r.stderr and r.returncode == 0,
-          repr((r.returncode, r.stdout, r.stderr[-300:])))
-    if os.path.exists(ORACLE):
-        o = run(ORACLE, shim, fault, script)
-        check(label + " (bash agrees)",
-              err_text(o) == err_text(r) and o.stdout == r.stdout,
-              repr((o.stdout, o.stderr[-200:])))
+          and sane(r), repr((r.returncode, r.stdout, r.stderr[-300:])))
+    agrees_with_bash(label, shim, fault, script, r)
 
 
 def test_here(shim):
@@ -90,8 +184,46 @@ def test_here(shim):
              ["st=1", "next"])
 
 
+# (script, message expected on stderr, status line).  The message goes to
+# the stderr the redirects LEFT of the failing one have made, as bash does.
+ORDER = [
+    ('cat 2>/dev/null <<< "$v"', False, "st=1"),
+    ('cat <<< "$v" 2>/dev/null', True, "st=1"),
+    ('{ cat <<< "$v"; } 2>/dev/null', False, "st=1"),
+    ('cat 2>&- <<< "$v"', False, "st=1"),  # write: shim needs fd > 2
+    ('cat 2>/dev/null <<EOF\n$v\nEOF', False, "st=1"),
+    ('cat <<EOF 2>/dev/null\n$v\nEOF', True, "st=1"),
+    ('{ cat <<EOF\n$v\nEOF\n} 2>/dev/null', False, "st=1"),
+    ('if false; then cat <<EOF\n$v\nEOF\nfi', False, "st=0"),
+]
+
+
+def test_order(shim):
+    for fault in ("write", "mkstemp"):
+        for script, shown, st in ORDER:
+            if fault == "write" and "2>&-" in script:
+                continue
+            full = BIG + script + "\necho st=$?"
+            r = run(SHELL, shim, fault, full)
+            label = "%s, message %s: %s" % (
+                fault, "shown" if shown else "silent",
+                script.replace("\n", " | "))
+            check(label, err_text(r) == (MSG if shown else "")
+                  and r.stdout.split() == [st] and sane(r),
+                  repr((r.returncode, r.stdout, r.stderr[-300:])))
+            agrees_with_bash(label, shim, fault, full, r)
+    for script in ('cat 2>&1 <<< "$v" >/dev/null',
+                   'cat >/dev/null 2>&1 <<< "$v"'):
+        full = BIG + script + "\necho st=$?"
+        r = run(SHELL, shim, "mkstemp", full)
+        check("stderr dup: " + script, sane(r),
+              repr((r.stdout, r.stderr[-200:])))
+        agrees_with_bash("stderr dup: " + script, shim, "mkstemp", full, r)
+
+
 def fork_failure(shim):
-    t = Tty(SHELL, env=shim_env(shim, "fork"))
+    env = shim_env(shim, "fork")
+    t = Tty(SHELL, env=env)
     t.expect(b"P$ ")
     for c in ("HISTFILE=/dev/null", "echo one"):
         t.send(c + "\r")
@@ -117,11 +249,11 @@ def main():
         if not shim:
             print("SKIP no C compiler for the fault shim")
             return 0
-        probe = run(SHELL, shim, "mkstemp", BIG + "cat <<EOF\n$v\nEOF")
-        if "cannot create temp file" not in probe.stderr:
+        if not injection_works(base, shim):
             print("SKIP the platform ignores the injected fault library")
             return 0
         test_here(shim)
+        test_order(shim)
         test_fc_fork(shim)
     return CHECKS.finish()
 
