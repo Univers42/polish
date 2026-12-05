@@ -13,6 +13,7 @@
 #include "update.h"
 #include "version.h"
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <time.h>
 
@@ -29,6 +30,19 @@
    rename is atomic, so a reader sees either the old record or the new one. */
 /* The record itself, one key=value per line. Split out only because the
    norm caps a function at 25 lines and the field list keeps growing. */
+/* A cache dir made 0755 by an older version is narrowed to 0700, but only
+   when we own it: chmod on someone else's dir would fail anyway, and a
+   failure here must never stop the update check (result is ignored). */
+void	update_cache_tighten(const char *path)
+{
+	struct stat	st;
+
+	if (stat(path, &st) != 0 || st.st_uid != getuid())
+		return ;
+	if ((st.st_mode & 077) != 0)
+		chmod(path, 0700);
+}
+
 static int	format_record(const t_upd_state *s, char *buf, size_t n)
 {
 	return (ft_snprintf(buf, n, "latest=%s\nchecked=%d\n"
@@ -52,7 +66,7 @@ int	update_state_save(const t_upd_state *s)
 		return (0);
 	ft_strlcpy(tmp, path, sizeof(tmp));
 	ft_strlcat(tmp, ".new", sizeof(tmp));
-	fd = open(tmp, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+	fd = open(tmp, O_CREAT | O_TRUNC | O_WRONLY, 0600);
 	if (fd < 0)
 		return (0);
 	len = format_record(s, buf, sizeof(buf));

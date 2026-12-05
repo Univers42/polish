@@ -61,6 +61,7 @@ int			update_cache_file(const char *name, char *buf, size_t n);
 
 /* Create that directory chain; 1 when it is writable afterwards. */
 int			update_cache_mkdir(void);
+void		update_cache_tighten(const char *path);
 
 /* Should the welcome header be drawn this time? See banner_gate.c. */
 int			banner_should_show(void);

@@ -44,7 +44,8 @@ int	update_cache_file(const char *name, char *buf, size_t n)
 }
 
 /* Create the cache directory chain. mkdir failing because it already exists
-   is the normal case, so only the closing access() decides. */
+   is the normal case, so only the closing access() decides. Dirs are 0700
+   (S2612): they hold only this user's update metadata. */
 int	update_cache_mkdir(void)
 {
 	char	path[512];
@@ -60,10 +61,11 @@ int	update_cache_mkdir(void)
 	if (slash)
 	{
 		*slash = '\0';
-		mkdir(path, 0755);
+		mkdir(path, 0700);
 		*slash = '/';
 	}
-	mkdir(path, 0755);
+	mkdir(path, 0700);
+	update_cache_tighten(path);
 	return (access(path, W_OK) == 0);
 }
 

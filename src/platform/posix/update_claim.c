@@ -57,12 +57,12 @@ static int	claim_take(char *path, size_t n)
 {
 	if (!update_cache_mkdir() || !update_cache_file("check.lock", path, n))
 		return (0);
-	if (mkdir(path, 0755) == 0)
+	if (mkdir(path, 0700) == 0)
 		return (1);
 	if (!claim_is_stale(path))
 		return (0);
 	rmdir(path);
-	return (mkdir(path, 0755) == 0);
+	return (mkdir(path, 0700) == 0);
 }
 
 /* Claim the check before forking, in the PARENT, and record the attempt.

@@ -48,6 +48,7 @@ import pty
 import re
 import select
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -224,6 +225,23 @@ def main():
         txt2, _ = session(cache, srv.url, settle=2.0)
         check("and the next session carries the badge", "⬆" + NEWER in txt2,
               "no badge: %r" % txt2[-300:])
+        # S2612: the dir was seeded 0755 as an older version would have
+        # left it. The shell must keep working (state updated above) AND
+        # narrow it; the rewritten state file is private too.
+        d = os.path.join(cache, "polish")
+        check("a pre-existing 0755 cache dir is narrowed to 0700",
+              stat.S_IMODE(os.stat(d).st_mode) == 0o700,
+              "mode %o" % stat.S_IMODE(os.stat(d).st_mode))
+        sf = os.path.join(d, "state")
+        check("the state file is 0600",
+              stat.S_IMODE(os.stat(sf).st_mode) == 0o600,
+              "mode %o" % stat.S_IMODE(os.stat(sf).st_mode))
+        fresh = os.path.join(cache, "fresh")
+        session(fresh, srv.url, settle=2.0)
+        fd_ = os.path.join(fresh, "polish")
+        mode_ = stat.S_IMODE(os.stat(fd_).st_mode) if os.path.isdir(fd_) else -1
+        check("a cache dir the shell creates itself is 0700",
+              mode_ == 0o700, "missing or mode %o" % mode_)
     finally:
         srv.stop()
         shutil.rmtree(cache, ignore_errors=True)
