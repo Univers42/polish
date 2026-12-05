@@ -236,6 +236,31 @@ def test_order(shim):
         agrees_with_bash("stderr dup: " + script, shim, "mkstemp", full, r)
 
 
+# Redirects are resolved before set_up_redirection dup2s the pipe ends, so
+# `2>&1` here must map the command's stdout to ITS pipe, not the shell's.
+PIPED = [
+    'cat 2>&1 <<< "$v" | sed s/^/P:/',
+    'cat 2>&1 <<EOF | sed s/^/P:/\n$v\nEOF',
+    'echo a | cat 2>&1 <<< "$v" | sed s/^/P:/',
+    '{ cat; } 2>&1 <<< "$v" | sed s/^/P:/',
+    'f() { cat; }; f 2>&1 <<< "$v" | sed s/^/P:/',
+]
+
+
+def test_piped(shim):
+    for fault in ("write", "mkstemp"):
+        for script in PIPED:
+            full = BIG + script + "\necho st=$?"
+            r = run(SHELL, shim, fault, full)
+            lines = r.stdout.split("\n")
+            label = "%s, 2>&1 lands in the pipe: %s" % (
+                fault, script.replace("\n", " | "))
+            check(label, r.stderr == "" and lines[0].startswith("P:")
+                  and "cannot create" in lines[0] and sane(r),
+                  repr((r.returncode, r.stdout, r.stderr[-300:])))
+            agrees_with_bash(label, shim, fault, full, r)
+
+
 def test_long_dup_chain(shim):
     """30000 `2>&2` before the failing here-string under a 1 MiB stack:
     fd_after used to recurse once per link and overflow it (an 8 MiB stack
@@ -281,6 +306,7 @@ def main():
             return 0
         test_here(shim)
         test_order(shim)
+        test_piped(shim)
         test_long_dup_chain(shim)
         test_fc_fork(shim)
     return CHECKS.finish()

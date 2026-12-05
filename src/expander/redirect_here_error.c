@@ -14,9 +14,22 @@
 #include "tmp_dir.h"
 #include <unistd.h>
 
+/* The fd `fd` is when no redirect of the list touches it: the command's own
+   pipe end for 0/1 (the shell dup2s them only after the redirects are
+   resolved, so the shell's own 0/1 would be the wrong stream there), else
+   `fd` itself. */
+static int	base_fd(const t_shell *state, int fd)
+{
+	if (fd == STDIN_FILENO)
+		return (state->here_infd);
+	if (fd == STDOUT_FILENO)
+		return (state->here_outfd);
+	return (fd);
+}
+
 /* Which fd the redirects in done[0, n) leave `fd` pointing at: the last one
    that targets it wins, a `>&N` is followed through the ones before it, a
-   `>&-` leaves it closed (-1), none leaves `fd` itself.  Redirects
+   `>&-` leaves it closed (-1), none leaves the command's base fd.  Redirects
    are resolved first and applied later, so this replays the order bash
    applies them in.  Iterative: a `>&N` chain can be as long as the command
    line, and recursing once per link overflowed the stack. */
@@ -37,7 +50,7 @@ static int	fd_after(t_shell *state, t_vec_int *done, size_t n, int fd)
 			return (r->fd);
 		fd = r->fd;
 	}
-	return (fd);
+	return (base_fd(state, fd));
 }
 
 /* Print the pending here-document / here-string scratch-file failure
@@ -59,4 +72,20 @@ int	report_here_failure(t_shell *state, t_vec_int *done)
 		tmp_here_error(state, fd, state->here_err);
 	state->here_err = 0;
 	return (1);
+}
+
+/* Swap the command's starting stdin/stdout into the state (and the previous
+   ones out).  Called before and after resolving a command's redirects, so
+   a command substitution inside a redirect word, which sets its own, cannot
+   leave its pipe ends behind for the outer command's report. */
+void	here_base_swap(t_shell *state, int *infd, int *outfd)
+{
+	int	tmp;
+
+	tmp = state->here_infd;
+	state->here_infd = *infd;
+	*infd = tmp;
+	tmp = state->here_outfd;
+	state->here_outfd = *outfd;
+	*outfd = tmp;
 }

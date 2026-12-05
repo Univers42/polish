@@ -495,6 +495,8 @@ typedef struct s_shell
 	/* --- heredoc runtime state --- */
 	t_vec_redir			redirects; /* active redirections for current cmd */
 	t_vec				*pending_redirs; /* indices resolved, not applied */
+	int					here_infd; /* command's stdin before its redirects */
+	int					here_outfd; /* likewise stdout (its pipe end) */
 	int					heredoc_idx; /* next slot in the redirect vector */
 	bool				hd_defer; /* gather heredocs per top-level range */
 	t_vec				*for_snapshot; /* live "$@" copy of a running for */

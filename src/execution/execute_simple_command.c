@@ -136,7 +136,7 @@ t_execution_state	execute_simple_command(t_shell *state,
 	state->last_cmdsub_status = 0;
 	note_cmd_lineno(state, exe->node);
 	fire_debug_trap(state);
-	if (expand_simple_command(state, exe->node, &cmd, &exe->redirs))
+	if (expand_simple_based(state, exe, &cmd))
 	{
 		fatal = redir_err_is_fatal(state, &cmd);
 		procsub_close_fds_parent(state);

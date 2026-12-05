@@ -94,6 +94,10 @@ char				*exe_path_preferred(char **path_dirs, char *exe_name,
 t_execution_state	execute_builtin_cmd_fg(t_shell *state,
 						t_executable_cmd *cmd, t_executable_node *exe);
 t_execution_state	execute_command(t_shell *state, t_executable_node *exe);
+int					collect_redirects_from_ast(t_shell *state,
+						t_executable_node *exe);
+int					expand_simple_based(t_shell *state,
+						t_executable_node *exe, t_executable_cmd *cmd);
 void				set_up_redir_pipeline_child(bool is_last,
 						t_executable_node *exe,
 						t_executable_node *curr_exe, int (*pp)[2]);
