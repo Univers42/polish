@@ -124,7 +124,7 @@ void	print_ast_dot(t_shell *state, t_ast_node node)
 {
 	int	outfd;
 
-	outfd = open("out.dot", O_WRONLY | O_TRUNC | O_CREAT, 0666);
+	outfd = open("out.dot", O_WRONLY | O_TRUNC | O_CREAT, 0644);
 	if (outfd < 0)
 	{
 		warning_error_errno();
