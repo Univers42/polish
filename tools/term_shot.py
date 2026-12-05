@@ -14,6 +14,7 @@ truecolor foregrounds.
 """
 import argparse
 import html
+import os
 import re
 import sys
 
@@ -115,15 +116,36 @@ def render(lines, title):
     return "\n".join(out)
 
 
+def open_output(path):
+    """Open `path` for writing without ever following a symlink.
+
+    Caveat: O_NOFOLLOW only guards the final component; a symlinked parent
+    directory is resolved by realpath first, so it is followed on purpose.
+    """
+    if not path.lower().endswith(".svg"):
+        sys.exit("term_shot: output must be a .svg file")
+    real = os.path.join(os.path.realpath(os.path.dirname(path) or "."),
+                        os.path.basename(path))
+    if not os.path.isdir(os.path.dirname(real)):
+        sys.exit("term_shot: output directory does not exist")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+    try:
+        fd = os.open(real, flags, 0o644)
+    except OSError as e:
+        sys.exit("term_shot: cannot write %s: %s" % (real, e.strerror))
+    return os.fdopen(fd, "w"), real
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--title", default="hellish")
     ap.add_argument("-o", required=True)
     a = ap.parse_args()
     text = sys.stdin.buffer.read().decode("utf-8", "replace")
-    with open(a.o, "w") as f:
+    f, real = open_output(a.o)
+    with f:
         f.write(render(parse(text), a.title))
-    print("wrote %s" % a.o)
+    print("wrote %s" % real)
 
 
 main()
