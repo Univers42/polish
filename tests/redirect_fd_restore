@@ -1,0 +1,64 @@
+: 4<test_files/in; head -c3 <&4
+: 4<test_files/in; sh -c 'head -c3 <&4'
+exec 4<test_files/in2; : 4<test_files/in; head -c5 <&4
+exec 4<test_files/in2; : 4<test_files/in; sh -c 'head -c5 <&4'
+big=$(printf 'x%.0s' 1 2 3 4 5 6 7 8); : 3<<< "$big"; sh -c 'head -c5 <&3'
+: 3<<< "hello"; head -c5 <&3
+exec 10>./outfiles/a1; : 10>./outfiles/b1 11>./outfiles/c1; echo hi >&10; cat ./outfiles/a1; echo z >&11
+exec 10>./outfiles/a2; : 11>./outfiles/x2 12>./outfiles/y2; echo hi >&10; cat ./outfiles/a2; echo z >&11; echo z >&12
+: 11>./outfiles/x3 12>./outfiles/y3; sh -c 'echo z >&11'; sh -c 'echo z >&12'
+exec 3<test_files/in; : 3<test_files/in2; cat <&3
+command exec 3<test_files/in; cat <&3
+builtin exec 3<test_files/in; cat <&3
+exec cat 3<test_files/in <&3
+f() { :; }; f 3<test_files/in; head <&3
+f() { :; } 3<test_files/in; f; head <&3
+f() { cat <&3; }; f 3<test_files/in; head <&3
+{ :; } 5>/dev/null; echo hi >&5
+while read l; do :; done 3<test_files/in <test_files/in2; cat <&3
+if :; then :; fi 4>./outfiles/x4; echo hi >&4
+command : 3<test_files/in; head <&3
+{ { :; } 4<test_files/in2; head <&4; } 3<test_files/in; head <&3
+{ { :; } 4<test_files/in2; } 3<test_files/in; head <&4; head <&3
+exec 3>&1; : 3>&2 2>&3; echo ok
+: 3>&2 2>&3; echo ok
+: 3>./outfiles/a5 3>./outfiles/b5; echo q >&3
+exec 3>./outfiles/a6; : 3>./outfiles/b6 3>./outfiles/c6; echo q >&3; cat ./outfiles/a6
+exec 20>./outfiles/a7; : 20>./outfiles/b7; echo q >&20; cat ./outfiles/a7; : 21>./outfiles/c7; echo q >&21
+: 20>./outfiles/b8 21>./outfiles/c8 22>./outfiles/d8; echo q >&20; echo q >&21; echo q >&22
+f() { : ; return 3; }; f 4<test_files/in; echo $?; head <&4
+for i in 1 2; do { :; continue; } 4<test_files/in; done; head <&4
+for i in 1 2; do { :; break; } 4<test_files/in; done; head <&4
+f() { { return 2; } 4<test_files/in; }; f; head <&4
+trap ': 5<test_files/in' USR1; kill -USR1 $$; head <&5
+set -e; { false; } 4<test_files/in; echo no
+trap 'sh -c "head -c3 <&4"' EXIT; set -e; { false; } 4<test_files/in; echo no
+trap 'sh -c "head -c3 <&4"' EXIT; set -o nosuch 4<test_files/in; echo no
+(set -e; { false; } 4<test_files/in; echo no)
+true 3<test_files/in; head <&3
+: 3<test_files/in; echo hi 3>&-; head <&3
+exec 3<test_files/in; : 3<&-; head <&3
+exec 3<test_files/in; { :; } 3<&-; head <&3
+: 3<&-; echo ok
+: 4<&0 5>&1; echo q >&5
+eval ': 6<test_files/in'; head <&6
+. /dev/null 6<test_files/in; head <&6
+export FOO=1 3<test_files/in; head <&3
+readonly Q=1 3<test_files/in; head <&3
+cd / 3<test_files/in; head <&3
+echo hi 7>./outfiles/x7; echo hi >&7
+case 1 in 1) : ;; esac 4<test_files/in; head <&4
+fn() { echo in; }; fn 3<test_files/in >/dev/null; head <&3
+a=1 : 4<test_files/in; head <&4
+: 4<test_files/in 4<test_files/in2; head <&4
+: 4>./outfiles/a9 4<&-; echo q >&4
+exec 4>./outfiles/a10; { echo q >&4; } 4>&-; echo r >&4; cat ./outfiles/a10
+: 250<test_files/in; head <&250
+: 1000<test_files/in; echo $?
+: 3<test_files/in 4<test_files/in2; exec 5<test_files/infile; cat <&5
+: <(true) 3<test_files/in; head <&3
+i=0; while [ $i -lt 50 ]; do i=$((i+1)); : 3<<< x; done; head <&3
+: 3<test_files/in 4<test_files/in 5<test_files/in 6<test_files/in 7<test_files/in 8<test_files/in 9<test_files/in 10<test_files/in 11<test_files/in 12<test_files/in 13<test_files/in 14<test_files/in 15<test_files/in 16<test_files/in 17<test_files/in 18<test_files/in; head <&17; head <&3
+r() { cat <&4; cat <&5; }; r 4<<<one 5<<<two
+: 3<<<a 4<<<b; head <&3; head <&4
+r() { cat <&3; cat <&4; cat <&5; }; r 3<<<a 4<<<b 5<<<c; r 5<<<c 4<<<b 3<<<a
