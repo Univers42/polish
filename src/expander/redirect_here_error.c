@@ -16,13 +16,14 @@
 
 /* Which fd the redirects in done[0, n) leave `fd` pointing at: the last one
    that targets it wins, a `>&N` is followed through the ones before it, a
-   `>&-` leaves it closed (-1), none leaves `fd` itself.  Redirects are
-   resolved first and applied later, so this replays the order bash applies
-   them in. */
+   `>&-` leaves it closed (-1), none leaves `fd` itself.  Redirects
+   are resolved first and applied later, so this replays the order bash
+   applies them in.  Iterative: a `>&N` chain can be as long as the command
+   line, and recursing once per link overflowed the stack. */
 static int	fd_after(t_shell *state, t_vec_int *done, size_t n, int fd)
 {
-	t_redir	*r;
-	int		idx;
+	const t_redir	*r;
+	int				idx;
 
 	while (n > 0)
 	{
@@ -32,9 +33,9 @@ static int	fd_after(t_shell *state, t_vec_int *done, size_t n, int fd)
 			continue ;
 		if (r->close_fd)
 			return (-1);
-		if (r->is_dup)
-			return (fd_after(state, done, n, r->fd));
-		return (r->fd);
+		if (!r->is_dup)
+			return (r->fd);
+		fd = r->fd;
 	}
 	return (fd);
 }

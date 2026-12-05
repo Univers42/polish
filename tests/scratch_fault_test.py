@@ -28,6 +28,7 @@ Usage: python3 scratch_fault_test.py [/path/to/hellish]
 """
 import os
 import re
+import resource
 import subprocess
 import sys
 import tempfile
@@ -134,11 +135,25 @@ def injection_works(base, shim):
     return True
 
 
-def run(shell, shim, fault, script):
+def run(shell, shim, fault, script, stack=None):
+    """-c for a short script; a script file when it would not fit one argv
+    string (Linux caps a single argument at 128 KiB)."""
     env = dict(os.environ, HELLISH_NO_BANNER="1",
                HELLISH_NO_UPDATE_CHECK="1", **shim_env(shim, fault))
-    return subprocess.run([shell, "-c", script], capture_output=True,
-                          text=True, env=env, timeout=30)
+    lim = None
+    if stack:
+        lim = lambda: resource.setrlimit(resource.RLIMIT_STACK,
+                                         (stack, stack))
+    if len(script) < 100000:
+        return subprocess.run([shell, "-c", script], capture_output=True,
+                              text=True, env=env, timeout=30,
+                              preexec_fn=lim)
+    with tempfile.NamedTemporaryFile("w", suffix=".sh") as f:
+        f.write(script)
+        f.flush()
+        return subprocess.run([shell, f.name], capture_output=True,
+                              text=True, env=env, timeout=60,
+                              preexec_fn=lim)
 
 
 def err_text(r):
@@ -221,6 +236,18 @@ def test_order(shim):
         agrees_with_bash("stderr dup: " + script, shim, "mkstemp", full, r)
 
 
+def test_long_dup_chain(shim):
+    """30000 `2>&2` before the failing here-string under a 1 MiB stack:
+    fd_after used to recurse once per link and overflow it (an 8 MiB stack
+    needs ~10x the links, a script too long for a CI box)."""
+    full = BIG + "cat" + " 2>&2" * 30000 + ' <<< "$v"\necho st=$?'
+    r = run(SHELL, shim, "mkstemp", full, stack=1 << 20)
+    check("long 2>&2 chain: reported, no crash",
+          err_text(r) == MSG and r.stdout.split() == ["st=1"] and sane(r),
+          repr((r.returncode, r.stdout, r.stderr[-300:])))
+    agrees_with_bash("long 2>&2 chain", shim, "mkstemp", full, r)
+
+
 def fork_failure(shim):
     env = shim_env(shim, "fork")
     t = Tty(SHELL, env=env)
@@ -254,6 +281,7 @@ def main():
             return 0
         test_here(shim)
         test_order(shim)
+        test_long_dup_chain(shim)
         test_fc_fork(shim)
     return CHECKS.finish()
 
