@@ -66,11 +66,17 @@ int	fd_setup_needed(t_executable_node *exe)
 
 /* Save fds + apply redirections only when the command has any (no redir + no
    pipe fds → the hot case skips dup/dup2/close). Always clears the node's fd
-   fields so teardown won't re-close them. Returns 1 if fds were saved. */
+   fields so teardown won't re-close them. Returns 1 if fds were saved.
+   `bak` starts at -1: a bare `exec` (persist) never fills it, and GCC 14's
+   LTO pass cannot see that restore_backup_fds then returns early
+   (-Werror=maybe-uninitialized broke `make OPT=1`). */
 int	prep_redir(t_shell *state, t_executable_node *exe, int *bak, int persist)
 {
 	int	need;
 
+	bak[0] = -1;
+	bak[1] = -1;
+	bak[2] = -1;
 	need = persist || fd_setup_needed(exe);
 	if (need)
 	{
