@@ -25,24 +25,29 @@
    gate think it had never run. Casting to int caps these at 2038; they are
    cache timestamps, so the worst a rollover can do is re-show a banner.
    The real fix is %ld support in libft, noted in backlog.md.
-   and a foreground `update` can run at the same time, and a half-written
-   record read by the prompt would announce a version that does not exist;
-   rename is atomic, so a reader sees either the old record or the new one. */
-/* The record itself, one key=value per line. Split out only because the
-   norm caps a function at 25 lines and the field list keeps growing. */
+   A background check and a foreground `update` can run at the same time,
+   and a half-written record read by the prompt would announce a version
+   that does not exist; rename is atomic, so a reader sees either the old
+   record or the new one. */
+
 /* A cache dir made 0755 by an older version is narrowed to 0700, but only
    when we own it: chmod on someone else's dir would fail anyway, and a
-   failure here must never stop the update check (result is ignored). */
+   failure here must never stop the update check (result is ignored).
+   lstat + S_ISDIR: a symlink planted at the path is never followed, so the
+   chmod can only ever land on a real directory we own. */
 void	update_cache_tighten(const char *path)
 {
 	struct stat	st;
 
-	if (stat(path, &st) != 0 || st.st_uid != getuid())
+	if (lstat(path, &st) != 0 || !S_ISDIR(st.st_mode)
+		|| st.st_uid != getuid())
 		return ;
 	if ((st.st_mode & 077) != 0)
 		chmod(path, 0700);
 }
 
+/* The record itself, one key=value per line. Split out only because the
+   norm caps a function at 25 lines and the field list keeps growing. */
 static int	format_record(const t_upd_state *s, char *buf, size_t n)
 {
 	return (ft_snprintf(buf, n, "latest=%s\nchecked=%d\n"
