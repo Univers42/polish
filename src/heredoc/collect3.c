@@ -59,7 +59,11 @@ static int	hdoc_file_backing(t_shell *state, t_string *body, int *err)
    body re-materializes its heredoc every iteration.  A fresh pipe's
    kernel buffer always holds PIPE_BUF bytes without a reader, so the
    write cannot block.  Bigger bodies fall back to the unlinked temp
-   file.  The pointer into state->redirects is taken HERE, after body
+   file.  Either way the fd is parked at >= 10 like a file redirect's:
+   a command with `4<<A 5<<B` resolves both before applying either, and a
+   read end that sat on 4 was overwritten by the first dup2 (the pipe is
+   the lowest free fd, so which target it hit depended on what leaked
+   before).  The pointer into state->redirects is taken HERE, after body
    expansion, because expansion can push new entries and realloc the
    vector. */
 void	hdoc_attach_backing(t_shell *state, int idx, t_string *body)
@@ -77,7 +81,9 @@ void	hdoc_attach_backing(t_shell *state, int idx, t_string *body)
 			ft_assert(write_to_file((char *)body->ctx, p[1]) == 0);
 		close(p[1]);
 		r->fd = p[0];
-		return ;
 	}
-	r->fd = hdoc_file_backing(state, body, &r->here_err);
+	else
+		r->fd = hdoc_file_backing(state, body, &r->here_err);
+	if (r->fd >= 0 && !redir_park_fd(r))
+		r->here_err = errno;
 }

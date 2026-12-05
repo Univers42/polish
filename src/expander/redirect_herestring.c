@@ -53,7 +53,8 @@ static int	herestring_fd(t_shell *state, const char *text, size_t len)
 
 /* Expand the target word and register the redirect, mirroring what
    try_create_redir does for file redirects: the t_redir carries the
-   backing fd directly (no filename to open later). */
+   backing fd directly (no filename to open later), parked at >= 10 for the
+   reason redir_park_fd gives. */
 int	herestring_redir(t_shell *state, t_ast_node *curr, int src_fd)
 {
 	t_vec	args;
@@ -75,7 +76,7 @@ int	herestring_redir(t_shell *state, t_ast_node *curr, int src_fd)
 	rd.fd = herestring_fd(state, val, ft_strlen(val));
 	xfree(val);
 	xfree(args.ctx);
-	if (rd.fd < 0)
+	if (!redir_park_fd(&rd))
 		return (-1);
 	curr->redir_idx = state->redirects.len;
 	curr->has_redirect = true;
