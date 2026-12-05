@@ -13,6 +13,8 @@
 #include "shell.h"
 #include "libft.h"
 #include "sys.h"
+#include "helpers.h"
+#include <limits.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -80,11 +82,11 @@ static int	run_into_fd(t_shell *state, const char *cmd, int fd)
 char	*create_procsub_file(t_shell *state, const char *cmd)
 {
 	t_procsub_entry	entry;
-	char			buf[64];
+	char			buf[PATH_MAX];
 	int				fd;
 
-	ft_strlcpy(buf, TMP_DIR "/hsh.XXXXXX", sizeof(buf));
-	fd = mkstemp(buf);
+	fd = tmp_mkstemp(tmp_dir(state), buf, sizeof(buf),
+			"hsh.XXXXXX");
 	if (fd < 0)
 		return (ft_eprintf("%s: =(...): cannot create a temporary file: "
 				"%s\n", state->ctx, strerror(errno)), NULL);

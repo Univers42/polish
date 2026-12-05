@@ -12,11 +12,12 @@
 
 #include "brand.h"
 #include "update.h"
+#include "sys.h"
+#include "helpers.h"
 #include "version.h"
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <stdlib.h>
 
 /* Run the freshly downloaded binary and make it tell us its own version.
    This is the step that catches everything a checksum cannot: a build for
@@ -55,7 +56,7 @@ static int	validate_binary(const char *path, const char *want)
    replacement from no replacement at all. */
 static int	move_into_place(const char *tmp, const char *target, int sudo)
 {
-	char *const	argv[] = {"sudo", "install", "-m", "755",
+	char *const	argv[] = {"sudo", "install", "-m", "755", "--",
 		(char *)tmp, (char *)target, NULL};
 	int			st;
 
@@ -85,21 +86,25 @@ static int	move_into_place(const char *tmp, const char *target, int sudo)
    spots the case and move_into_place() already runs `sudo install`. Only the
    staging path disagreed with it.
 
-   So staging follows the same decision. With elevation the download goes to
-   TMPDIR and `sudo install` places it, which is cross-filesystem safe --
-   unlike rename, which is exactly why the same-directory rule exists for the
-   unprivileged path. */
-static int	tmp_path(const char *target, char *out, size_t n, int sudo)
+   So staging follows the same decision. With elevation `scratch` is the
+   shell's resolved scratch dir (tmp_dir(state): the TMPDIR VARIABLE, as
+   bash reads it, vetted) and the download goes to a mkstemp file there
+   (a pid-derived name was predictable, and root then installs whatever
+   sits there: a symlink planted in /tmp pointed curl, and then `sudo
+   install`, at an attacker's file) and `sudo install` places it, which
+   is cross-filesystem safe -- unlike rename, which is exactly why the
+   same-directory rule exists for the unprivileged path. */
+static int	tmp_path(const char *target, char *out, size_t n,
+		const char *scratch)
 {
-	const char	*dir;
+	int	fd;
 
-	if (sudo)
+	if (scratch)
 	{
-		dir = getenv("TMPDIR");
-		if (!dir || !*dir)
-			dir = "/tmp";
-		return (snprintf(out, n, "%s/" BRAND_NAME "-update-%d", dir,
-				(int)getpid()) < (int)n);
+		fd = tmp_mkstemp(scratch, out, n, BRAND_NAME "-update-XXXXXX");
+		if (fd < 0)
+			return (0);
+		return (close(fd), 1);
 	}
 	ft_strlcpy(out, target, n);
 	ft_strlcat(out, "." BRAND_NAME "-update", n);
@@ -110,7 +115,8 @@ static int	tmp_path(const char *target, char *out, size_t n, int sudo)
    Returns 0 on success or a step code: 1 no asset for this platform,
    2 download failed, 3 checksum REJECTED, 4 the binary would not run,
    5 the replacement itself failed, 6 the replacement reported success but
-   the installed binary still answers with the old version.
+   the installed binary still answers with the old version, 7 no staging
+   file could be created.
 
    Step 6 is the one that is not paranoia. Every earlier step judges its own
    mechanism; only this one judges the OUTCOME, by asking the binary now at
@@ -118,17 +124,21 @@ static int	tmp_path(const char *target, char *out, size_t n, int sudo)
    cares about, and until it was asked a silently-failed `sudo install`
    reported a completed update (issue #76). Every failure path leaves the
    installed binary exactly as it was. */
-int	update_apply(const char *tag, const char *target, int sudo)
+int	update_apply(const char *tag, const char *target, int sudo,
+		const char *scratch)
 {
 	char	asset[64];
 	char	url[1024];
 	char	tmp[1088];
 	int		sha;
 
+	if (!sudo)
+		scratch = NULL;
 	if (!update_asset_name(asset, sizeof(asset))
-		|| !update_asset_url(tag, asset, url, sizeof(url))
-		|| !tmp_path(target, tmp, sizeof(tmp), sudo))
+		|| !update_asset_url(tag, asset, url, sizeof(url)))
 		return (1);
+	if (!tmp_path(target, tmp, sizeof(tmp), scratch))
+		return (7);
 	if (!update_download(url, tmp, 1024))
 		return (unlink(tmp), 2);
 	sha = update_verify_sha(tag, asset, tmp);

@@ -32,3 +32,11 @@ cat <&8 8<hfd_missing; echo "rc=$?"
 echo c > hfd13; cat 5<hfd13 5<&- <&5; echo "rc=$?"; rm -f hfd13
 echo c > hfd14; cat 5<&- 5<hfd14 <&5; rm -f hfd14
 echo c > hfd15; cat 5<hfd15 6<&5 5<&- <&6; rm -f hfd15
+v=$(printf %070000d 0); /bin/sh -c 'wc -c <&3' 3<<< "$v"
+v=$(printf %070000d 0); exec 3<<< "$v"; /bin/sh -c 'wc -c <&3'
+v=$(printf %070000d 0); f() { /bin/sh -c 'wc -c <&3'; }; f 3<<< "$v"
+v=$(printf %070000d 0); { /bin/sh -c 'wc -c <&3'; } 3<<< "$v"
+v=$(printf %070000d 0); eval "$(printf '/bin/sh -c "wc -c <&3" 3<<EOF\n%s\nEOF' "$v")"
+v=$(printf %070000d 0); eval "$(printf 'exec 3<<EOF\n%s\nEOF' "$v")"; /bin/sh -c 'wc -c <&3'
+v=$(printf %070000d 0); eval "$(printf 'f() { /bin/sh -c "wc -c <&3"; }; f 3<<EOF\n%s\nEOF' "$v")"
+v=$(printf %070000d 0); /bin/sh -c 'wc -c <&0' <<< "$v"

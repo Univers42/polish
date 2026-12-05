@@ -12,9 +12,12 @@
 
 #include "builtins_private.h"
 #include "history.h"
+#include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <sys/wait.h>
 
 /* Fork the editor on `tmpf`, wait for it, then if it exited successfully
@@ -27,8 +30,11 @@ int	fc_run_editor(t_shell *state, const char *editor, char *tmpf)
 	int		fd;
 
 	pid = fork();
+	if (pid < 0)
+		return (ft_eprintf("%s: fork: %s\n", state->ctx, strerror(errno)),
+			unlink(tmpf), 1);
 	if (pid == 0)
-		(execl(editor, editor, tmpf, NULL), exit(127));
+		(execl(editor, editor, tmpf, NULL), _exit(127));
 	waitpid(pid, &st, 0);
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 0)
 	{
@@ -47,7 +53,7 @@ int	fc_run_editor(t_shell *state, const char *editor, char *tmpf)
 
 int	fc_edit_run(t_shell *state, const char *editor, int first, int last)
 {
-	char	tmpf[64];
+	char	tmpf[PATH_MAX];
 
 	if (fc_write_tmp(state, tmpf, first, last))
 		return (1);

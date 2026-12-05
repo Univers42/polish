@@ -106,7 +106,7 @@ class Publisher:
         self.srv.shutdown()
 
 
-def run_update_pty(binary, env):
+def run_update_pty(binary, env, cmd="update --now"):
     """Drive `update --now` to completion through a pty.
 
     Two interactions have to be answered or the update never starts, and
@@ -119,7 +119,7 @@ def run_update_pty(binary, env):
     """
     pid, fd = pty.fork()
     if pid == 0:
-        os.execve(binary, [binary, "-c", "update --now"], env)
+        os.execve(binary, [binary, "-c", cmd], env)
         os._exit(1)
     out = b""
     end = time.time() + 90
@@ -263,6 +263,27 @@ def main():
               os.path.isfile(installed)
               and os.stat(installed).st_size == os.stat(SHELL).st_size,
               "the binary was damaged by a failed update")
+
+        # N6: the staging directory is the shell's TMPDIR VARIABLE, as
+        # bash reads it, not the process environment. TMPDIR is set here
+        # as an UNEXPORTED shell variable (the child environment has none),
+        # and a recording `sudo` shows where the staged file really is.
+        priv = os.path.join(tmp, "private")
+        os.makedirs(priv, 0o700)
+        rec = os.path.join(tmp, "sudo.argv")
+        with open(os.path.join(sudodir, "sudo"), "w") as f:
+            f.write("#!/bin/sh\nprintf '%%s\\n' \"$@\" > '%s'\nexit 1\n" % rec)
+        run_update_pty(installed, pub.env(home, sudodir),
+                       "TMPDIR=%s; update --now" % priv)
+        argv = []
+        if os.path.exists(rec):
+            argv = open(rec).read().split("\n")
+        staged = [a for a in argv if a.startswith(priv + "/")
+                  or a.startswith(os.path.realpath(priv) + "/")]
+        check("unexported TMPDIR: the staged file is under it",
+              len(staged) == 1, "sudo argv: %r" % argv)
+        check("unexported TMPDIR: the staging dir is left empty",
+              os.listdir(priv) == [], repr(os.listdir(priv)))
     finally:
         pub.stop()
         os.chmod(bindir, 0o755)

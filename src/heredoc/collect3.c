@@ -12,51 +12,40 @@
 
 #include "heredoc_private.h"
 #include "sys.h"
+#include "helpers.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdlib.h>
-
-static const char	*hdoc_tmpdir(void)
-{
-	char		var[8];
-	const char	*dir;
-
-	var[0] = 'T';
-	var[1] = 'M';
-	var[2] = 'P';
-	var[3] = 'D';
-	var[4] = 'I';
-	var[5] = 'R';
-	var[6] = '\0';
-	dir = getenv(var);
-	if (!dir || !*dir)
-		return (TMP_DIR);
-	return (dir);
-}
+#include <errno.h>
+#include <string.h>
 
 /* Large-body fallback: an unlinked O_RDWR temp file (anonymous-file
    semantics -- no fname kept, no teardown unlink possible or needed).
-   Uses mkstemp() with O_EXCL creation in $TMPDIR (fallback to TMP_DIR)
-   to prevent symlink clobber and race conditions. */
+   The directory comes from the shell's TMPDIR resolver (bash parity: an
+   unusable $TMPDIR falls back to /tmp, which tmp_mkstemp also does when
+   dir + name does not fit); O_EXCL creation prevents symlink clobber and
+   races. Failure is reported and returned as -1 so the command fails the
+   way a failed `<file` does; it must not take the whole shell down (bash
+   runs it). A failed write (ENOSPC) takes the same exit: the fd is
+   closed, errno saved before close can clobber it, and bash's message
+   is printed. The slot's fd stays -1, so nothing is left to consume. */
 static int	hdoc_file_backing(t_shell *state, t_string *body)
 {
-	t_string	fname;
-	const char	*tmpdir;
-	int			fd;
+	char	*path;
+	int		fd;
+	int		err;
 
-	(void)state;
-	tmpdir = hdoc_tmpdir();
-	vec_init(&fname);
-	vec_push_str(&fname, (char *)tmpdir);
-	if (fname.len > 0 && ((char *)fname.ctx)[fname.len - 1] != '/')
-		vec_push_str(&fname, "/");
-	vec_push_str(&fname, "polish_hdoc_XXXXXX");
-	fd = mkstemp((char *)fname.ctx);
-	if (fd < 0)
-		critical_error_errno_ctx((char *)fname.ctx);
-	unlink((char *)fname.ctx);
-	xfree(fname.ctx);
-	ft_assert(write_to_file((char *)body->ctx, fd) == 0);
+	path = tmp_mkstemp_heap(tmp_dir(state), "polish_hdoc_XXXXXX", &fd);
+	if (!path)
+		return (tmp_here_error(state, errno), -1);
+	unlink(path);
+	xfree(path);
+	if (write_to_file((char *)body->ctx, fd) != 0)
+	{
+		err = errno;
+		close(fd);
+		return (tmp_here_error(state, err), -1);
+	}
 	lseek(fd, 0, SEEK_SET);
 	return (fd);
 }

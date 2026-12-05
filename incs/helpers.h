@@ -20,6 +20,7 @@
 
 # include "shell.h"
 # include "alias.h"
+# include "tmp_dir.h"
 
 /* Forward declarations to avoid circular dependency */
 typedef struct executable_cmd_s		t_executable_cmd;

@@ -192,7 +192,8 @@ def scenario(pub, sudo_body):
     home = os.path.join(tmp, "home")
     bindir = os.path.join(tmp, "bin")
     sudodir = os.path.join(tmp, "sbin")
-    for d in (home, bindir, sudodir):
+    scratch = os.path.join(tmp, "scratch")
+    for d in (home, bindir, sudodir, scratch):
         os.makedirs(d)
     installed = os.path.join(bindir, "hellish")
     shutil.copy2(SHELL, installed)
@@ -203,13 +204,16 @@ def scenario(pub, sudo_body):
     os.chmod(bindir, 0o555)
     before = sha_of(installed)
     try:
-        text = run_update_pty(installed, pub.env(home, sudodir))
+        env = pub.env(home, sudodir)
+        env["TMPDIR"] = scratch
+        text = run_update_pty(installed, env)
     finally:
         os.chmod(bindir, 0o755)
     after = sha_of(installed)
     stray = [f for f in os.listdir(bindir) if f != "hellish"]
+    left = os.listdir(scratch)
     shutil.rmtree(tmp, ignore_errors=True)
-    return text, (before != after), stray
+    return text, (before != after), stray, left
 
 
 def main():
@@ -249,12 +253,14 @@ def main():
             "the failure is reported",
             "sudo's own diagnosis reaches the user",
             "no temp file is left in the install directory",
+            "the private TMPDIR is empty after the failure",
             "a granted elevation completes the update",
-            "no temp file is left in the install directory (granted)"))
+            "no temp file is left in the install directory (granted)",
+            "the private TMPDIR is empty after success"))
 
     try:
         print("\n  elevation REFUSED (the #76 false success)")
-        text, changed, stray = scenario(pub, FAKE_SUDO_FAIL)
+        text, changed, stray, left = scenario(pub, FAKE_SUDO_FAIL)
 
         check("a refused elevation is not reported as a completed update",
               "updated " not in text,
@@ -268,16 +274,20 @@ def main():
               "sudo's stderr was swallowed:\n" + text[-400:])
         check("no temp file is left in the install directory",
               stray == [], "found %r" % stray)
+        check("the private TMPDIR is empty after the failure",
+              left == [], "found %r" % left)
 
         # The other polarity. Without this, a build that simply refuses to
         # update anything would pass every check above.
         print("\n  elevation GRANTED (the path must still work)")
-        text, changed, stray = scenario(pub, FAKE_SUDO_OK)
+        text, changed, stray, left = scenario(pub, FAKE_SUDO_OK)
         check("a granted elevation completes the update",
               "updated " in text and "update failed" not in text,
               text[-400:])
         check("no temp file is left in the install directory",
               stray == [], "found %r" % stray)
+        check("the private TMPDIR is empty after success",
+              left == [], "found %r" % left)
     finally:
         pub.stop()
 

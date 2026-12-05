@@ -101,6 +101,8 @@ static int	heredoc_redir(t_shell *state, t_ast_node *curr, t_token op_tok,
 	}
 	r = vec_idx(&state->redirects, (size_t)(*redir_idx));
 	r->src_fd = parse_src_fd(TT_HEREDOC, op_tok);
+	if (r->fd < 0)
+		return (-1);
 	return (0);
 }
 
@@ -120,7 +122,10 @@ int	redirect_from_ast_redir(t_shell *state, t_ast_node *curr, int *redir_idx)
 	op_tok = ((t_ast_node *)curr->children.ctx)[0].token;
 	tt = op_tok.tt;
 	if (tt == TT_HEREDOC)
-		heredoc_redir(state, curr, op_tok, redir_idx);
+	{
+		if (heredoc_redir(state, curr, op_tok, redir_idx) < 0)
+			return (-1);
+	}
 	else
 	{
 		src_fd = parse_src_fd(tt, op_tok);

@@ -311,6 +311,13 @@ def cases():
     check("4 a DIRECTORY named Makefile -> filenames",
           got == {"fixture.txt", "Makefile/"}
           or got == {"fixture.txt", "Makefile"}, str(sorted(got)))
+    # The type check is made on the opened fd (Sonar c:S5847), so a FIFO
+    # named Makefile must be refused without blocking in open().
+    def fifo(d):
+        os.mkfifo(os.path.join(d, mk))
+    got = lst({"fixture.txt": "x"}, b"make ", fifo)
+    check("4 a FIFO named Makefile -> filenames, no hang",
+          got == {mk, "fixture.txt"}, str(sorted(got)))
     if os.geteuid() == 0:
         print("skip 4 unreadable Makefile (running as root)")
     else:
