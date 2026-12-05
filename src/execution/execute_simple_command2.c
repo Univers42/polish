@@ -37,20 +37,6 @@ void	replace_null_argv_with_empty(t_executable_cmd *cmd)
 	}
 }
 
-/* Restore the three standard fds from a bak[3] produced by dup().  Used
-   by callers that saved before redirecting (exec_builtin, func_call).
-   Must be paired with take_backup_fds and called even on error paths to
-   avoid leaking the dup'd fds. */
-void	restore_fds(int *bak)
-{
-	dup2(bak[0], 0);
-	dup2(bak[1], 1);
-	dup2(bak[2], 2);
-	close(bak[0]);
-	close(bak[1]);
-	close(bak[2]);
-}
-
 /* The POSIX special builtins.  Their defining property here is not how
    they are dispatched -- hellish already runs them in the parent -- but
    what happens when one of them FAILS: POSIX says an error in a special

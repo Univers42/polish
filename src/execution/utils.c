@@ -13,7 +13,7 @@
 #include "execution_private.h"
 #include "sys.h"
 
-/* Save a standard fd (0/1/2) for later restore around a redirected builtin
+/* Save an fd for later restore around a redirected builtin
    or in-process compound.  We MUST land the copy at a HIGH fd (>=10), never
    plain dup(): dup() returns the lowest free descriptor -- 5, 6, 7 -- which
    is exactly the range scripts claim with `exec 5>file`.  autoconf's

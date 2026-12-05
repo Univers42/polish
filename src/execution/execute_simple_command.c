@@ -33,17 +33,17 @@ static t_execution_state	handle_func_call(t_shell *state,
 						t_shell_func *fn)
 {
 	t_execution_state	res;
-	int					bak[3];
+	t_fdsave			sv;
 	int					need;
 	t_vec				saves;
 
-	need = prep_redir(state, exe, bak, 0);
+	need = prep_redir(state, exe, &sv, 0);
 	procsub_close_fds_parent(state);
 	saves = apply_temp_assigns(state, &cmd->pre_assigns);
 	res = execute_func_call(state, fn, &cmd->argv);
 	restore_temp_assigns(state, &saves);
 	if (need)
-		restore_backup_fds(bak, 0);
+		redir_save_end(state, &sv);
 	free_executable_cmd(state, *cmd);
 	free_executable_node(state, exe);
 	return (res);

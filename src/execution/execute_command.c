@@ -49,8 +49,8 @@ t_execution_state	run_compound(t_shell *state,
 
 /* Run a compound command IN THE PARENT process (needed when it can modify
    parent state -- e.g. `{ cd /; }` must change the parent's cwd).  We
-   save stdin/stdout/stderr with dup, redirect per the node, run, then
-   restore via restore_fds.  The whole save/redirect/restore dance is
+   save every fd its redirects touch (redir_save.c), redirect, run, then
+   restore.  The whole save/redirect/restore dance is
    skipped when fd_setup_needed says there is no fd work (no redirects,
    std fds) -- an `if` or `case` in a hot loop would otherwise pay 9 fd
    syscalls per execution for nothing. */
@@ -58,23 +58,13 @@ static t_execution_state	compound_in_parent(t_shell *state,
 								t_executable_node *exe)
 {
 	t_execution_state	res;
-	int					bak[3];
+	t_fdsave			sv;
 	int					need;
 
-	need = fd_setup_needed(exe);
-	if (need)
-	{
-		bak[0] = save_fd(STDIN_FILENO);
-		bak[1] = save_fd(STDOUT_FILENO);
-		bak[2] = save_fd(STDERR_FILENO);
-		set_up_redirection(state, exe);
-	}
-	exe->infd = -1;
-	exe->outfd = -1;
-	exe->next_infd = -1;
+	need = prep_redir(state, exe, &sv, 0);
 	res = run_compound(state, exe);
 	if (need)
-		restore_fds(bak);
+		redir_save_end(state, &sv);
 	return (res);
 }
 

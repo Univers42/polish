@@ -16,35 +16,19 @@
 void	exit_clean(t_shell *state, int code);
 
 /* `exec` with no command word just applies its redirections; POSIX keeps them
-   in effect for the rest of the shell, so those fds must NOT be restored. */
+   in effect for the rest of the shell, so those fds must NOT be restored.
+   bash looks through `command` (`command exec 3<f` persists) but not through
+   `builtin` (`builtin exec 3<f` is undone like any other builtin). */
 static int	is_bare_exec(t_executable_cmd *cmd)
 {
-	return (cmd->argv.len == 1
-		&& ft_strcmp(((char **)cmd->argv.ctx)[0], "exec") == 0);
-}
+	char	**av;
+	size_t	i;
 
-/* A bare `exec` keeps its redirections, so we must NOT save/restore 0/1/2 for
-   it: the saved dups can land on the very fd a redirection targets (e.g. 6) and
-   closing them would tear the redirection back down. */
-void	take_backup_fds(int *bak, int persist)
-{
-	if (persist)
-		return ;
-	bak[0] = save_fd(0);
-	bak[1] = save_fd(1);
-	bak[2] = save_fd(2);
-}
-
-void	restore_backup_fds(int *bak, int persist)
-{
-	if (persist)
-		return ;
-	dup2(bak[0], 0);
-	dup2(bak[1], 1);
-	dup2(bak[2], 2);
-	close(bak[0]);
-	close(bak[1]);
-	close(bak[2]);
+	av = (char **)cmd->argv.ctx;
+	i = 0;
+	while (i + 1 < cmd->argv.len && ft_strcmp(av[i], "command") == 0)
+		i++;
+	return (i + 1 == cmd->argv.len && ft_strcmp(av[i], "exec") == 0);
 }
 
 /* Release the command, then honour POSIX's rule that a failing SPECIAL
@@ -68,8 +52,8 @@ static t_execution_state	finish_builtin(t_shell *state,
 
 /* Run a builtin IN THE PARENT process (the only way its side effects --
    cd, export, read, set -- reach the caller).  The redirection dance is:
-   save 0/1/2, redirect, run, restore.  The persist flag skips both save
-   and restore for a bare `exec`: that command's whole point is to keep
+   save the redirected fds, redirect, run, restore.  The persist flag skips
+   both save and restore for a bare `exec`: that command's whole point is to keep
    the redirections alive, so restoring them would undo the effect.
    Pre-assignments (NAME=val before the command) are applied temporarily
    around the call and rolled back by restore_temp_assigns so they don't
@@ -78,20 +62,20 @@ t_execution_state	execute_builtin_cmd_fg(t_shell *state,
 								t_executable_cmd *cmd,
 								t_executable_node *exe)
 {
-	int		bak[3];
-	int		status;
-	int		persist;
-	int		need;
-	t_vec	saves;
+	t_fdsave	sv;
+	int			status;
+	int			persist;
+	int			need;
+	t_vec		saves;
 
 	persist = is_bare_exec(cmd);
-	need = prep_redir(state, exe, bak, persist);
+	need = prep_redir(state, exe, &sv, persist);
 	update_underscore_var(state, cmd);
 	saves = apply_temp_assigns(state, &cmd->pre_assigns);
 	status = builtin_func(state, ((char **)(cmd->argv.ctx))[0])(state,
 			cmd->argv);
 	restore_temp_assigns(state, &saves);
 	if (need)
-		restore_backup_fds(bak, persist);
+		redir_save_end(state, &sv);
 	return (finish_builtin(state, cmd, exe, status));
 }

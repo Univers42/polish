@@ -85,6 +85,22 @@ int					is_own_script(const char *path);
    define it in /etc/bash.bashrc, and it is what turns "vim: command not
    found" into the "sudo apt install vim" suggestion. See cmd_not_found.c.
    Returns the handler's exit status, or -1 for "no handler ran". */
+# define FDSAVE_INLINE 16
+
+/* fds a command's redirections touch, with the copy to put back (-1: the
+   fd was closed before, so restore closes it).  Inline for the usual few
+   redirections, heap beyond FDSAVE_INLINE. */
+typedef struct s_fdsave
+{
+	size_t			n;
+	int				*tgt;
+	int				*sv;
+	int				itgt[FDSAVE_INLINE];
+	int				isv[FDSAVE_INLINE];
+	struct s_fdsave	*prev;
+	pid_t			owner;
+}	t_fdsave;
+
 # define CNF_HANDLER "command_not_found_handle"
 
 int					try_cmd_not_found_handler(t_shell *state, t_vec *args);
@@ -171,15 +187,15 @@ void				set_up_redirection(t_shell *state,
 						t_executable_node *exe);
 int					fd_setup_needed(t_executable_node *exe);
 int					save_fd(int fd);
-void				take_backup_fds(int *bak, int persist);
-void				restore_backup_fds(int *bak, int persist);
-void				restore_fds(int *bak);
+void				redir_save_begin(t_shell *state,
+						t_executable_node *exe, t_fdsave *sv, int persist);
+void				redir_save_end(t_shell *state, t_fdsave *sv);
 bool				redir_err_is_fatal(t_shell *state,
 						t_executable_cmd *cmd);
 bool				strict_builtin_failed(t_shell *state,
 						t_executable_cmd *cmd, int status);
 int					prep_redir(t_shell *state, t_executable_node *exe,
-						int *bak, int persist);
+						t_fdsave *sv, int persist);
 void				apply_redirs_from_vec(t_shell *state,
 						t_executable_node *exe);
 void				apply_redirs_from_ast(t_shell *state,
