@@ -16,7 +16,7 @@
 # Self-contained: it generates its own keypair and talks to its own sshd on
 # localhost, so there is no network and nothing to configure.
 # ============================================================================
-FROM ubuntu:25.10@sha256:7cc5e35f6567ee8c66d2abb4aab0fd866669e6207c237c3a8f0947a5c7f17092
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 RUN set -eux; \
 	apt-get update; \
